@@ -723,13 +723,14 @@ constexpr VkPresentModeKHR VulkanDevice::ChooseSwapPresentMode(
     const std::vector<VkPresentModeKHR>& available
 )
 {
-    for (const auto& mode : available)
+    // FIFO_RELAXED_KHR feels bad for some reason if rendering slower than vsync
+    /*for (const auto& mode : available)
     {
         if (mode == VK_PRESENT_MODE_FIFO_RELAXED_KHR)
         {
             return mode;
         }
-    }
+    }*/
 
     return VK_PRESENT_MODE_FIFO_KHR;
 }
