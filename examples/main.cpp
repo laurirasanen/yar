@@ -82,6 +82,9 @@ class ExampleApp : public IApplication
 
         Transform* t = m_flightHelmet->GetComponent<TransformComponent>()->GetTransform();
         t->AddRotation(deltaTime * 10.0f, VEC_UP);
+
+        t = m_damagedHelmet->GetComponent<TransformComponent>()->GetTransform();
+        t->AddRotation(deltaTime * 10.0f, VEC_UP);
     }
 
     void FixedUpdate(float deltaTime) override
@@ -116,10 +119,16 @@ class ExampleApp : public IApplication
         m_flightHelmet->AddComponent<MeshComponent>(mesh);
         trans->SetEulerRotation({0, 0, 0});
         trans->SetPosition({-0.4f, -0.3f, 0});
-
         g_world->AddEntity(m_flightHelmet);
 
-        ShootHelmet({0, 2.0f, 0}, {90.0f, 180.0f, 0}, {0, 0, 0});
+        mesh            = g_resources->Load<Mesh>("assets/scenes/DamagedHelmet.glb");
+        m_damagedHelmet = std::make_shared<Entity>("damaged helmet");
+        trans           = m_damagedHelmet->AddComponent<TransformComponent>()->GetTransform();
+        trans->SetPosition({0.3f, 0, 0});
+        trans->SetEulerRotation({90.0f, 0, 0});
+        trans->SetScale({0.3f, 0.3f, 0.3f});
+        m_damagedHelmet->AddComponent<MeshComponent>(mesh);
+        g_world->AddEntity(m_damagedHelmet);
 
         auto sky = std::make_shared<Entity>("sky");
         sky->AddComponent<SkyComponent>("assets/ibl/cobble");
@@ -187,6 +196,7 @@ class ExampleApp : public IApplication
     bool m_loaded;
 
     std::shared_ptr<Entity> m_flightHelmet;
+    std::shared_ptr<Entity> m_damagedHelmet;
     std::shared_ptr<Entity> m_floor;
 
     double m_lastSpawn = 0;
