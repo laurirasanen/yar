@@ -118,7 +118,7 @@ class ExampleApp : public IApplication
         auto trans     = m_flightHelmet->AddComponent<TransformComponent>()->GetTransform();
         m_flightHelmet->AddComponent<MeshComponent>(mesh);
         trans->SetEulerRotation({0, 0, 0});
-        trans->SetPosition({-0.4f, -0.3f, 0});
+        trans->SetPosition({-0.4f, -0.4f, 0});
         g_world->AddEntity(m_flightHelmet);
 
         mesh            = g_resources->Load<Mesh>("assets/scenes/DamagedHelmet.glb");
