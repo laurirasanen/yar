@@ -67,7 +67,8 @@ void UI::DebugWindow()
         return;
     }
 
-    ImGui::SetNextWindowBgAlpha(0.75f);
+    ImGui::SetNextWindowBgAlpha(0.5f);
+    ImGui::SetNextWindowPos({8, 8});
 
     if (ImGui::Begin(
             "Debug info",
