@@ -1,15 +1,13 @@
 #ifndef BINDINGS_SLANG
 #define BINDINGS_SLANG
 
-#define MAT_MVP (mul(objectData.model, globalData->viewProj))
-
 #define SKY_ENABLED (globalData->settings.z >= 0)
 
 #define UINT32_MAX 4294967295
 
-float4 SampleAlbedo(float2 uv)
+float4 SampleAlbedo(float2 uv, uint instanceID)
 {
-    const uint matIdx = objectData.params[1];
+    const uint matIdx = objects[instanceID].params[1];
     const float4 missingAlbedo = float4(1.0, 0, 1.0, 1.0);
 
     if (matIdx >= UINT32_MAX)
@@ -27,9 +25,9 @@ float4 SampleAlbedo(float2 uv)
     return textures[firstTexIdx].SampleLevel(uv, 0).rgba;
 }
 
-float3 SampleORM(float2 uv)
+float3 SampleORM(float2 uv, uint instanceID)
 {
-    const uint matIdx = objectData.params[1];
+    const uint matIdx = objects[instanceID].params[1];
     const float3 missingORM = float3(1.0f, 0.8f, 0);
 
     if (matIdx >= UINT32_MAX)
@@ -64,9 +62,9 @@ float3 SampleORM(float2 uv)
     return texVal;
 }
 
-float3 SampleNormal(float2 uv)
+float3 SampleNormal(float2 uv, uint instanceID)
 {
-    const uint matIdx = objectData.params[1];
+    const uint matIdx = objects[instanceID].params[1];
     const float3 missingNormal = float3(0.5, 0.5, 1.0);
 
     if (matIdx >= UINT32_MAX)
@@ -84,9 +82,9 @@ float3 SampleNormal(float2 uv)
     return textures[firstTexIdx + 2].SampleLevel(uv, 0).rgb;
 }
 
-float3 SampleEmissive(float2 uv)
+float3 SampleEmissive(float2 uv, uint instanceID)
 {
-    const uint matIdx = objectData.params[1];
+    const uint matIdx = objects[instanceID].params[1];
     const float3 missingEmissive = float3(0.0, 0.0, 0.0);
 
     if (matIdx >= UINT32_MAX)
@@ -141,7 +139,7 @@ struct Material
 };
 
 layout(binding = 0, set = 0)
-ConstantBuffer<ObjectData> objectData;
+StructuredBuffer<ObjectData> objects;
 
 layout(binding = 1, set = 0)
 StructuredBuffer<Vertex, ScalarDataLayout> vertices;

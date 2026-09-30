@@ -144,21 +144,19 @@ class Renderer : public IRenderer
         m_descriptorSet->Update(currentFrame, nodes);
     }
 
-    void BindDescriptor(uint32_t objectIndex, const VkPipelineLayout layout) override
+    void BindDescriptor(const VkPipelineLayout layout) override
     {
         const auto currentFrame  = m_device.GetCurrentFrame();
         auto       commandBuffer = GetVkCommandBuffer();
 
-        m_descriptorSet->Bind(
-            commandBuffer,
-            VK_PIPELINE_BIND_POINT_GRAPHICS,
-            layout,
-            currentFrame,
-            objectIndex
-        );
+        m_descriptorSet->Bind(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, currentFrame);
     }
 
-    void DrawWithBuffers(const std::shared_ptr<IBuffer> indexBuffer) override
+    void DrawWithBuffers(
+        const std::shared_ptr<IBuffer> indexBuffer,
+        uint32_t                       firstInstance = 0,
+        uint32_t                       instanceCount = 1
+    ) override
     {
         auto index = static_pointer_cast<Buffer>(indexBuffer);
 
@@ -166,7 +164,7 @@ class Renderer : public IRenderer
         if (commandBuffer != nullptr)
         {
             index->Bind(commandBuffer);
-            index->Draw(commandBuffer, 0, 1);
+            index->Draw(commandBuffer, firstInstance, instanceCount);
 
             m_frameBuffers.push_back(index);
         }

@@ -43,8 +43,7 @@ class DescriptorSet
         VkCommandBuffer     commandBuffer,
         VkPipelineBindPoint bindPoint,
         VkPipelineLayout    pipelineLayout,
-        uint32_t            frameIndex,
-        uint32_t            objectIndex
+        uint32_t            frameIndex
     );
 
     const std::vector<VkDescriptorSetLayout>& GetLayouts() const

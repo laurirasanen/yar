@@ -7,6 +7,7 @@
 #include "../public/resource/mesh.h"
 #include "../public/time_util.h"
 #include "../renderer/renderer.h"
+#include "src/renderer/pipeline.h"
 
 namespace yar
 {
@@ -72,8 +73,8 @@ void Scene::Render()
     auto&      stats     = g_renderer->GetRenderStats();
     const auto renderer  = static_pointer_cast<Renderer>(g_renderer);
 
-    uint32_t nodeIdx  = 0;
-    uint32_t batchIdx = 0;
+    uint32_t                        batchIdx = 0;
+    std::shared_ptr<VulkanPipeline> prevPipe = nullptr;
 
     for (const auto& batch : m_batches)
     {
@@ -87,18 +88,18 @@ void Scene::Render()
         renderer->BeginDebugLabel(std::format("Batch {}", batchIdx).c_str(), {});
 
         const auto& pipe = renderer->GetPipeline(batch.Mat);
-        g_renderer->BindPipeline(pipe->GetVkPipeline(), pipe->GetVkPipelineLayout());
+        if (pipe != prevPipe)
+        {
+            g_renderer->BindPipeline(pipe->GetVkPipeline(), pipe->GetVkPipelineLayout());
+            g_renderer->BindDescriptor(pipe->GetVkPipelineLayout());
+            prevPipe = pipe;
+        }
 
         stats.IndexCount += batch.Count * batch.Mesh->GetIndexCount();
         stats.VertexCount += batch.Count * batch.Mesh->GetVertexCount();
 
-        // TODO instanced indirect
-        for (uint32_t i = 0; i < batch.Count; i++)
-        {
-            g_renderer->BindDescriptor(nodeIdx, pipe->GetVkPipelineLayout());
-            renderer->DrawWithBuffers(batch.Mesh->GetIndexBuffer());
-            nodeIdx++;
-        }
+        // TODO indirect draw
+        renderer->DrawWithBuffers(batch.Mesh->GetIndexBuffer(), batch.First, batch.Count);
 
         renderer->EndDebugLabel();
         batchIdx++;
@@ -109,7 +110,7 @@ void Scene::Render()
         renderer->BeginDebugLabel("Sky", {0.5f, 0.75f, 1.0f, 0.8f});
         const auto& pipe = renderer->GetPipeline(m_sky->GetMaterial());
         g_renderer->BindPipeline(pipe->GetVkPipeline(), pipe->GetVkPipelineLayout());
-        g_renderer->BindDescriptor(0, pipe->GetVkPipelineLayout());
+        g_renderer->BindDescriptor(pipe->GetVkPipelineLayout());
         vkCmdDraw(renderer->GetDevice().GetCommandBuffer(), 3, 1, 0, 0);
         renderer->EndDebugLabel();
     }
@@ -153,6 +154,7 @@ void Scene::BatchNodes()
 {
     const auto startTime = Time::Now();
     auto&      stats     = g_renderer->GetRenderStats();
+    const auto renderer  = static_pointer_cast<Renderer>(g_renderer);
 
     m_batches.clear();
 
@@ -165,7 +167,9 @@ void Scene::BatchNodes()
 
         for (auto& b : m_batches)
         {
-            if (b.Mesh == mesh && b.Mat == material)
+            const auto samePipeline =
+                renderer->GetPipeline(b.Mat) == renderer->GetPipeline(material);
+            if (b.Mesh == mesh && samePipeline)
             {
                 b.Count++;
                 b.NodeIndices.push_back(nodeIdx);

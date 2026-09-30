@@ -87,9 +87,13 @@ class IRenderer
 
     virtual void BindPipeline(const VkPipeline pipeline, const VkPipelineLayout layout) = 0;
 
-    virtual void BindDescriptor(uint32_t objectIndex, const VkPipelineLayout layout) = 0;
+    virtual void BindDescriptor(const VkPipelineLayout layout) = 0;
 
-    virtual void DrawWithBuffers(const std::shared_ptr<IBuffer> indexBuffer) = 0;
+    virtual void DrawWithBuffers(
+        const std::shared_ptr<IBuffer> indexBuffer,
+        uint32_t                       firstInstance = 0,
+        uint32_t                       instanceCount = 1
+    ) = 0;
 
     RenderStats& GetRenderStats()
     {

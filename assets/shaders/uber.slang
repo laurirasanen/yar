@@ -12,23 +12,25 @@ struct VertexOut
     float3 tangentPos;
     float3 tangentLightDir;
     float3 tangentEye;
+    uint instanceID;
 };
 
 [shader("vertex")] VertexOut vertex(
+    uint instanceID : SV_InstanceID,
     uint vertexID : SV_VertexID,
     uniform GlobalData* globalData
 ) {
     VertexOut output;
 
-    const uint firstVert = objectData.params[0];
+    const uint firstVert = objects[instanceID].params[0];
     Vertex input = vertices[firstVert + vertexID];
 
     output.uv = input.uv;
 
-    float4 worldPosition  = mul(float4(input.position, 1.0), objectData.model);
+    float4 worldPosition  = mul(float4(input.position, 1.0), objects[instanceID].model);
 
-    float3 worldNormal    = normalize(mul(float4(input.normal, 1.0), objectData.normal).xyz);
-    float3 worldTangent   = normalize(mul(float4(input.tangent, 1.0), mul(objectData.model, globalData->view)).xyz);
+    float3 worldNormal    = normalize(mul(float4(input.normal, 1.0), objects[instanceID].normal).xyz);
+    float3 worldTangent   = normalize(mul(float4(input.tangent, 1.0), mul(objects[instanceID].model, globalData->view)).xyz);
 
     worldTangent = normalize(worldTangent - dot(worldTangent, worldNormal) * worldNormal);
     float3 worldBitangent = cross(worldNormal, worldTangent);
@@ -48,6 +50,8 @@ struct VertexOut
 
     output.pos = mul(worldPosition, globalData->viewProj);
 
+    output.instanceID = instanceID;
+
     return output;
 }
 
@@ -58,18 +62,18 @@ struct VertexOut
 {
     PixelOut output;
 
-    const float4 albedo = SampleAlbedo(input.uv);
+    const float4 albedo = SampleAlbedo(input.uv, input.instanceID);
     if (albedo.a < 0.01)
     {
         discard;
     }
 
-    const float3 orm = SampleORM(input.uv);
+    const float3 orm = SampleORM(input.uv, input.instanceID);
     const float occlusion = orm.r;
     const float roughness = orm.g;
     const float metallic = orm.b;
 
-    const float3 normalMap = SampleNormal(input.uv);
+    const float3 normalMap = SampleNormal(input.uv, input.instanceID);
     const float3 normalDir = normalize(normalMap * 2.0 - 1.0);
 
     const float3 lightDir = input.tangentLightDir;
@@ -96,7 +100,7 @@ struct VertexOut
         color = albedo.rgb;
     }
 
-    const float3 emissive = SampleEmissive(input.uv);
+    const float3 emissive = SampleEmissive(input.uv, input.instanceID);
     color += emissive;
 
     output.color.rgb = color;

@@ -19,7 +19,7 @@ DescriptorSet::DescriptorSet(uint32_t maxFrames)
 
     VkDescriptorSetLayoutBinding objectBinding = {};
     objectBinding.binding                      = BINDING_OBJECTS;
-    objectBinding.descriptorType               = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
+    objectBinding.descriptorType               = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     objectBinding.descriptorCount              = 1;
     objectBinding.stageFlags         = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     objectBinding.pImmutableSamplers = nullptr;
@@ -129,7 +129,7 @@ void DescriptorSet::Alloc()
         m_objectBuffers.push_back(
             std::make_shared<Buffer>(
                 m_vkDevice,
-                UniformBuffer,
+                StorageBuffer,
                 SecretThirdOption,
                 sizeof(ShaderObjectData),
                 MAX_OBJECTS
@@ -139,7 +139,7 @@ void DescriptorSet::Alloc()
         VkDescriptorBufferInfo buffer = {};
         buffer.buffer                 = m_objectBuffers[i]->GetVkBuffer();
         buffer.offset                 = 0;
-        buffer.range                  = sizeof(ShaderObjectData);
+        buffer.range                  = sizeof(ShaderObjectData) * MAX_OBJECTS;
         buffers.push_back(buffer);
 
         VkWriteDescriptorSet write = {};
@@ -147,7 +147,7 @@ void DescriptorSet::Alloc()
         write.dstSet               = m_vkSets[i];
         write.dstBinding           = BINDING_OBJECTS;
         write.dstArrayElement      = 0;
-        write.descriptorType       = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
+        write.descriptorType       = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
         write.descriptorCount      = 1;
         writes.push_back(write);
 
@@ -166,8 +166,7 @@ void DescriptorSet::Alloc()
         buffer.range  = sizeof(ShaderVertex) * VERT_BUFF_SIZE;
         buffers.push_back(buffer);
 
-        write.dstBinding     = BINDING_VERTICES;
-        write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+        write.dstBinding = BINDING_VERTICES;
         writes.push_back(write);
 
         m_materialBuffers.push_back(
@@ -239,6 +238,8 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
     uint32_t firstParamIdx = 0;
     uint32_t vertexOffset  = 0;
 
+    std::shared_ptr<SubMesh> prevMesh = nullptr;
+
     for (uint32_t i = 0; i < nodes.size(); i++)
     {
         const auto& mat         = nodes[i]->GetMaterial();
@@ -289,16 +290,23 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
         m_objectBuffers[frameIndex]
             ->Write(&object, sizeof(ShaderObjectData), i * sizeof(ShaderObjectData));
 
-        const auto& vertices = nodes[i]->GetVertices();
-        m_vertexBuffers[frameIndex]->Write(
-            vertices->data(),
-            vertices->size() * sizeof(ShaderVertex),
-            vertexOffset * sizeof(ShaderVertex)
-        );
-
         firstTexIdx += textures.size();
         firstParamIdx += params.size();
-        vertexOffset += vertices->size();
+
+        // TODO this assumes the nodes are sorted by mesh,
+        // should do something more robust here...
+        const auto mesh = nodes[i]->GetMesh();
+        if (mesh != prevMesh)
+        {
+            const auto& vertices = mesh->GetVertices();
+            m_vertexBuffers[frameIndex]->Write(
+                vertices->data(),
+                vertices->size() * sizeof(ShaderVertex),
+                vertexOffset * sizeof(ShaderVertex)
+            );
+            prevMesh = mesh;
+            vertexOffset += vertices->size();
+        }
     }
 
     VkWriteDescriptorSet textureWrite = {};
@@ -414,11 +422,9 @@ void DescriptorSet::Bind(
     VkCommandBuffer     commandBuffer,
     VkPipelineBindPoint bindPoint,
     VkPipelineLayout    pipelineLayout,
-    uint32_t            frameIndex,
-    uint32_t            objectIndex
+    uint32_t            frameIndex
 )
 {
-    uint32_t offsets[] = {objectIndex * static_cast<uint32_t>(sizeof(ShaderObjectData))};
     vkCmdBindDescriptorSets(
         commandBuffer,
         bindPoint,
@@ -426,8 +432,8 @@ void DescriptorSet::Bind(
         0,
         1,
         &m_vkSets[frameIndex],
-        1,
-        offsets
+        0,
+        nullptr
     );
 }
 } // namespace yar

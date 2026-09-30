@@ -1065,14 +1065,9 @@ void VulkanDevice::CreateSyncObjects()
 
 void VulkanDevice::CreateDescriptorPools()
 {
-    VkDescriptorPoolSize ubdPoolSize {};
-    ubdPoolSize.type            = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
-    const uint32_t ubdCount     = 1;
-    ubdPoolSize.descriptorCount = ubdCount * MAX_FRAMES_IN_FLIGHT;
-
     VkDescriptorPoolSize sbPoolSize {};
     sbPoolSize.type            = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-    const uint32_t sbCount     = 3;
+    const uint32_t sbCount     = 4;
     sbPoolSize.descriptorCount = sbCount * MAX_FRAMES_IN_FLIGHT;
 
     VkDescriptorPoolSize imagePoolSize {};
@@ -1083,7 +1078,7 @@ void VulkanDevice::CreateDescriptorPools()
     imagePoolSize.descriptorCount =
         MAX_FRAMES_IN_FLIGHT * (MAX_OBJECTS * texturesPerObject + globalTextures);
 
-    std::array<VkDescriptorPoolSize, 3> poolSizes = {ubdPoolSize, sbPoolSize, imagePoolSize};
+    std::array<VkDescriptorPoolSize, 2> poolSizes = {sbPoolSize, imagePoolSize};
 
     VkDescriptorPoolCreateInfo poolInfo {};
     poolInfo.sType                 = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
