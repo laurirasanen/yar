@@ -22,7 +22,7 @@ class SubMesh
     SubMesh(
         std::vector<ShaderVertex> vertices,
         std::shared_ptr<IBuffer>  indexBuffer,
-        Material                  material,
+        std::shared_ptr<Material> material,
         AABB                      aabb
     ) :
         m_vertexCount(static_cast<uint32_t>(vertices.size())),
@@ -68,7 +68,7 @@ class SubMesh
         return m_aabb;
     }
 
-    const Material& GetMaterial() const
+    std::shared_ptr<Material> GetMaterial() const
     {
         return m_material;
     }
@@ -80,7 +80,7 @@ class SubMesh
     std::vector<ShaderVertex> m_vertices;
     std::shared_ptr<IBuffer>  m_indexBuffer;
 
-    Material m_material;
+    std::shared_ptr<Material> m_material;
 
     AABB m_aabb;
 };
@@ -193,9 +193,9 @@ class Mesh : public Resource
                 d.parameters.emissive[1],
                 d.parameters.emissive[2]
             };
-            auto material = Material(shader);
-            material.SetTextures(textures);
-            material.SetParameters(params);
+            auto material = std::make_shared<Material>(shader);
+            material->SetTextures(textures);
+            material->SetParameters(params);
 
             AABB aabb(vertices);
 

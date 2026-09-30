@@ -246,7 +246,7 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
 
         std::vector<ResourceHandle<Texture>> textures = {};
 
-        for (const auto& tex : mat.GetTextures())
+        for (const auto& tex : mat->GetTextures())
         {
             if (!tex.IsValid())
             {
@@ -260,7 +260,7 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
             textures.push_back(tex);
         }
 
-        const auto& params = mat.GetParameters();
+        const auto& params = mat->GetParameters();
 
         ShaderMaterialData matData = {};
         matData.params[0]          = textures.size() > 0 ? firstTexIdx : UINT32_MAX;

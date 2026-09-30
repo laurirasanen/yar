@@ -62,7 +62,6 @@ void Scene::Update(const std::vector<std::shared_ptr<Entity>>& entities)
 
     CullNodes();
     BatchNodes();
-    SortBatches();
 
     UpdateDescriptor();
 }
@@ -78,26 +77,26 @@ void Scene::Render()
 
     for (const auto& batch : m_batches)
     {
-        const auto& nodes = batch.second.Nodes;
-
-        if (nodes.size() <= 0)
+        if (batch.Count <= 0)
         {
             continue;
         }
 
-        stats.NodeCount += nodes.size();
+        stats.NodeCount += batch.Count;
 
         renderer->BeginDebugLabel(std::format("Batch {}", batchIdx).c_str(), {});
 
-        const auto& pipe = renderer->GetPipeline(nodes[0]->GetMaterial());
+        const auto& pipe = renderer->GetPipeline(batch.Mat);
         g_renderer->BindPipeline(pipe->GetVkPipeline(), pipe->GetVkPipelineLayout());
 
-        for (uint32_t i = 0; i < nodes.size(); i++)
+        stats.IndexCount += batch.Count * batch.Mesh->GetIndexCount();
+        stats.VertexCount += batch.Count * batch.Mesh->GetVertexCount();
+
+        // TODO instanced indirect
+        for (uint32_t i = 0; i < batch.Count; i++)
         {
-            stats.IndexCount += nodes[i]->GetIndexCount();
-            stats.VertexCount += nodes[i]->GetVertexCount();
             g_renderer->BindDescriptor(nodeIdx, pipe->GetVkPipelineLayout());
-            renderer->DrawWithBuffers(nodes[i]->GetIndexBuffer());
+            renderer->DrawWithBuffers(batch.Mesh->GetIndexBuffer());
             nodeIdx++;
         }
 
@@ -155,61 +154,48 @@ void Scene::BatchNodes()
     const auto startTime = Time::Now();
     auto&      stats     = g_renderer->GetRenderStats();
 
-    for (auto& batch : m_batches)
-    {
-        batch.second.Nodes.clear();
-    }
+    m_batches.clear();
 
+    uint32_t nodeIdx = 0;
     for (const auto& node : m_nodes)
     {
-        const auto& id = node->GetMaterial().GetShader()->GetId();
-        m_batches[id].Nodes.push_back(node);
+        const auto& mesh     = node->GetMesh();
+        const auto  material = node->GetMaterial();
+        bool        found    = false;
+
+        for (auto& b : m_batches)
+        {
+            if (b.Mesh == mesh && b.Mat == material)
+            {
+                b.Count++;
+                b.NodeIndices.push_back(nodeIdx);
+                found = true;
+                break;
+            }
+        }
+
+        if (!found)
+        {
+            m_batches.push_back({
+                .Mesh        = mesh,
+                .Mat         = material,
+                .First       = 0,
+                .Count       = 1,
+                .NodeIndices = {nodeIdx},
+            });
+        }
+
+        nodeIdx++;
+    }
+
+    uint32_t firstNode = 0;
+    for (auto& batch : m_batches)
+    {
+        batch.First = firstNode;
+        firstNode += batch.Count;
     }
 
     stats.SceneBatchTime = Time::Now() - startTime;
-}
-
-void Scene::SortBatches()
-{
-    const auto startTime = Time::Now();
-    auto&      stats     = g_renderer->GetRenderStats();
-    const auto camera    = g_renderer->GetCamera();
-    if (camera == nullptr)
-    {
-        stats.SceneSortTime = Time::Now() - startTime;
-        return;
-    }
-    const auto cameraPos = camera->transform.GetPosition();
-
-    for (auto& batch : m_batches)
-    {
-        std::sort(
-            batch.second.Nodes.begin(),
-            batch.second.Nodes.end(),
-            [&cameraPos](std::shared_ptr<Node> a, std::shared_ptr<Node> b) {
-                /*
-                const auto queueA = a->GetMaterial()->GetQueue();
-                const auto queueB = b->GetMaterial()->GetQueue();
-
-                if (queueA < queueB)
-                {
-                    return true;
-                }
-
-                if (queueA == queueB)
-                */
-                {
-                    const auto distA = glm::length(cameraPos - a->GetAABB().center);
-                    const auto distB = glm::length(cameraPos - b->GetAABB().center);
-                    return distA < distB;
-                }
-
-                // return false;
-            }
-        );
-    }
-
-    stats.SceneSortTime = Time::Now() - startTime;
 }
 
 void Scene::UpdateDescriptor()
@@ -217,16 +203,14 @@ void Scene::UpdateDescriptor()
     const auto startTime = Time::Now();
     auto&      stats     = g_renderer->GetRenderStats();
 
-    // TODO this kinda sucks
     std::vector<std::shared_ptr<Node>> flattened = {};
     flattened.reserve(m_nodes.size());
 
     for (const auto& batch : m_batches)
     {
-        // flattened.append_range(batch.second.Nodes);
-        for (const auto& n : batch.second.Nodes)
+        for (const auto idx : batch.NodeIndices)
         {
-            flattened.push_back(n);
+            flattened.push_back(m_nodes[idx]);
         }
     }
 

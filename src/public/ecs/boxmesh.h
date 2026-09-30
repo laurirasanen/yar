@@ -85,8 +85,8 @@ class BoxMeshComponent : public Component
             false
         );
 
-        auto material = Material(shader);
-        material.SetTextures({tex});
+        auto material = std::make_shared<Material>(shader);
+        material->SetTextures({tex});
 
         for (auto& v : vertices)
         {

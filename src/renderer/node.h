@@ -181,7 +181,7 @@ class Node
         return m_mesh->GetVertexCount();
     }
 
-    Material GetMaterial()
+    std::shared_ptr<Material> GetMaterial()
     {
         return m_mesh->GetMaterial();
     }

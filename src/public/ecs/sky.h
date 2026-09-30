@@ -38,7 +38,7 @@ class SkyComponent : public Component
         return m_lut;
     }
 
-    const Material& GetMaterial() const
+    std::shared_ptr<Material> GetMaterial() const
     {
         return m_material;
     }
@@ -59,8 +59,8 @@ class SkyComponent : public Component
         m_specular = g_resources->Load<Texture>(iblSpecularPath, TextureType::TEX_KTX, true);
 
         m_shader   = g_resources->Load<Shader>("sky.slang");
-        m_material = Material(m_shader);
-        m_material.EnableCulling(false);
+        m_material = std::make_shared<Material>(m_shader);
+        m_material->EnableCulling(false);
     }
 
     void OnDestroy() override
@@ -79,7 +79,7 @@ class SkyComponent : public Component
     ResourceHandle<Texture> m_specular;
     ResourceHandle<Texture> m_lut;
 
-    ResourceHandle<Shader> m_shader;
-    Material               m_material;
+    ResourceHandle<Shader>    m_shader;
+    std::shared_ptr<Material> m_material;
 };
 }; // namespace yar

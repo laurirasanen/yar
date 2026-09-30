@@ -4,14 +4,17 @@
 #include "node.h"
 
 #include <memory>
-#include <unordered_map>
 #include <vector>
 
 namespace yar
 {
 struct RenderBatch
 {
-    std::vector<std::shared_ptr<Node>> Nodes;
+    std::shared_ptr<SubMesh>  Mesh;
+    std::shared_ptr<Material> Mat;
+    uint32_t                  First;
+    uint32_t                  Count;
+    std::vector<uint32_t>     NodeIndices;
 };
 
 class Scene
@@ -39,12 +42,10 @@ class Scene
 
     void BatchNodes();
 
-    void SortBatches();
-
     void UpdateDescriptor();
 
-    std::vector<std::shared_ptr<Node>>           m_nodes;
-    std::unordered_map<std::string, RenderBatch> m_batches;
+    std::vector<std::shared_ptr<Node>> m_nodes;
+    std::vector<RenderBatch>           m_batches;
 
     SkyComponent* m_sky;
 };

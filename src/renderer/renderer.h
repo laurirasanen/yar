@@ -266,20 +266,20 @@ class Renderer : public IRenderer
         return m_device.GetSwapchainImageCount();
     }
 
-    std::shared_ptr<VulkanPipeline> GetPipeline(const Material& mat)
+    std::shared_ptr<VulkanPipeline> GetPipeline(const std::shared_ptr<Material> mat)
     {
-        const auto& id   = mat.GetShader()->GetId();
+        const auto& id   = mat->GetShader()->GetId();
         auto&       pipe = m_pipelines[id];
         if (pipe == nullptr)
         {
             pipe = std::make_shared<VulkanPipeline>(
                 m_device.GetVkDevice(),
-                mat.GetShader(),
+                mat->GetShader(),
                 m_descriptorSet->GetLayouts(),
                 m_device.GetColorFormat(),
                 m_device.GetDepthFormat(),
-                mat.CullingEnabled(),
-                mat.DepthEnabled()
+                mat->CullingEnabled(),
+                mat->DepthEnabled()
             );
         }
         return pipe;
