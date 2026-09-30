@@ -43,10 +43,7 @@ void Scene::Update(const std::vector<std::shared_ptr<Entity>>& entities)
             for (const auto& m : subMeshes)
             {
                 auto node = std::make_shared<Node>();
-                node->SetIndexBuffer(m->GetIndexBuffer());
-                node->SetVertices(m->GetVertices());
-                node->SetAABB(m->GetAABB());
-                node->SetMaterial(m->GetMaterial());
+                node->SetMesh(m);
                 node->SetTransform(t);
                 m_nodes.push_back(node);
             }
@@ -55,10 +52,7 @@ void Scene::Update(const std::vector<std::shared_ptr<Entity>>& entities)
         {
             const auto m    = box->GetSubMesh();
             auto       node = std::make_shared<Node>();
-            node->SetIndexBuffer(m->GetIndexBuffer());
-            node->SetVertices(m->GetVertices());
-            node->SetAABB(m->GetAABB());
-            node->SetMaterial(m->GetMaterial());
+            node->SetMesh(m);
             node->SetTransform(t);
             m_nodes.push_back(node);
         }
@@ -229,7 +223,7 @@ void Scene::UpdateDescriptor()
 
     for (const auto& batch : m_batches)
     {
-        //flattened.append_range(batch.second.Nodes);
+        // flattened.append_range(batch.second.Nodes);
         for (const auto& n : batch.second.Nodes)
         {
             flattened.push_back(n);

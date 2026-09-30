@@ -5,6 +5,7 @@
 #include "../public/material.h"
 #include "../public/renderer/data_types.h"
 #include "../public/renderer/ibuffer.h"
+#include "../public/resource/mesh.h"
 #include "../public/transform.h"
 
 #include <glm/gtc/constants.hpp>
@@ -16,7 +17,7 @@ namespace yar
 class Node
 {
   public:
-    Node() : m_parent(nullptr), m_indexBuffer(nullptr), m_vertices(nullptr)
+    Node() : m_parent(nullptr), m_mesh(nullptr)
     {
     }
 
@@ -78,13 +79,13 @@ class Node
         for (const auto& child : m_children)
         {
             // not implmeneted in steamrt gcc14
-            //children.append_range(child->GetChildrenRecursive());
+            // children.append_range(child->GetChildrenRecursive());
             for (const auto& c : child->GetChildrenRecursive())
             {
                 children.push_back(c);
             }
         }
-        //children.append_range(m_children);
+        // children.append_range(m_children);
         for (const auto& c : m_children)
         {
             children.push_back(c);
@@ -141,55 +142,59 @@ class Node
 
     bool IsRenderable()
     {
-        return m_indexBuffer != nullptr && m_vertices != nullptr;
-    }
-
-    void SetIndexBuffer(std::shared_ptr<IBuffer> buff)
-    {
-        m_indexBuffer = buff;
-    }
-
-    void SetVertices(std::vector<ShaderVertex>* v)
-    {
-        m_vertices = v;
+        return GetIndexBuffer() != nullptr && GetVertices() != nullptr;
     }
 
     std::shared_ptr<IBuffer> GetIndexBuffer()
     {
-        return m_indexBuffer;
+        if (m_mesh == nullptr)
+        {
+            return nullptr;
+        }
+        return m_mesh->GetIndexBuffer();
     }
 
     const std::vector<ShaderVertex>* GetVertices() const
     {
-        return m_vertices;
+        if (m_mesh == nullptr)
+        {
+            return nullptr;
+        }
+        return m_mesh->GetVertices();
     }
 
     uint32_t GetIndexCount() const
     {
-        if (m_indexBuffer == nullptr)
+        if (m_mesh == nullptr)
         {
             return 0;
         }
-        return m_indexBuffer->GetElementCount();
+        return m_mesh->GetIndexCount();
     }
 
     uint32_t GetVertexCount() const
     {
-        if (m_vertices == nullptr)
+        if (m_mesh == nullptr)
         {
             return 0;
         }
-        return static_cast<uint32_t>(m_vertices->size());
-    }
-
-    void SetMaterial(const Material& mat)
-    {
-        m_material = mat;
+        return m_mesh->GetVertexCount();
     }
 
     Material GetMaterial()
     {
-        return m_material;
+        return m_mesh->GetMaterial();
+    }
+
+    void SetMesh(std::shared_ptr<SubMesh> m)
+    {
+        m_mesh = m;
+        SetAABB(m_mesh->GetAABB());
+    }
+
+    std::shared_ptr<SubMesh> GetMesh()
+    {
+        return m_mesh;
     }
 
   private:
@@ -199,8 +204,6 @@ class Node
     AABB                               m_globalAABB;
     Node*                              m_parent;
     std::vector<std::shared_ptr<Node>> m_children;
-    Material                           m_material;
-    std::shared_ptr<IBuffer>           m_indexBuffer;
-    std::vector<ShaderVertex>*         m_vertices;
+    std::shared_ptr<SubMesh>           m_mesh;
 };
 }; // namespace yar
