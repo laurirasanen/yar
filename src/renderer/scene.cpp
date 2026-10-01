@@ -83,9 +83,13 @@ void Scene::Render()
             continue;
         }
 
+        stats.BatchCount++;
         stats.NodeCount += batch.Count;
 
-        renderer->BeginDebugLabel(std::format("Batch {}", batchIdx).c_str(), {});
+        renderer->BeginDebugLabel(
+            std::format("Batch {} (f: {}, c: {})", batchIdx, batch.First, batch.Count).c_str(),
+            {}
+        );
 
         const auto& pipe = renderer->GetPipeline(batch.Mat);
         if (pipe != prevPipe)

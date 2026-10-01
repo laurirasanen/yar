@@ -133,6 +133,7 @@ void UI::DebugWindow()
         );
 
         ImGui::Text("Visible:");
+        ImGui::Text("  Batches: %s", Numbers::Pretty(renderStats.BatchCount).c_str());
         ImGui::Text("  Nodes: %s", Numbers::Pretty(renderStats.NodeCount).c_str());
         ImGui::Text("  Vertices: %s", Numbers::Pretty(renderStats.VertexCount).c_str());
         ImGui::Text("  Indices: %s", Numbers::Pretty(renderStats.IndexCount).c_str());

@@ -238,7 +238,7 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
     uint32_t firstParamIdx = 0;
     uint32_t vertexOffset  = 0;
 
-    std::shared_ptr<SubMesh> prevMesh = nullptr;
+    std::shared_ptr<SubMesh> prevMesh = nodes[0]->GetMesh();
 
     for (uint32_t i = 0; i < nodes.size(); i++)
     {
@@ -247,6 +247,7 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
 
         std::vector<ResourceHandle<Texture>> textures = {};
 
+        // TODO: merge duplicate textures/mat
         for (const auto& tex : mat->GetTextures())
         {
             if (!tex.IsValid())
@@ -273,8 +274,24 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
         ShaderObjectData object = {};
         object.model            = trans.GetCombinedMatrix();
         object.normal           = trans.GetRotationMatrix();
-        object.params[0]        = vertexOffset;
         object.params[1]        = materialIdx;
+
+        // TODO this assumes the nodes are sorted by mesh,
+        // should do something more robust here...
+        const auto mesh = nodes[i]->GetMesh();
+        if (mesh != prevMesh)
+        {
+            const auto& vertices = prevMesh->GetVertices();
+            m_vertexBuffers[frameIndex]->Write(
+                vertices->data(),
+                vertices->size() * sizeof(ShaderVertex),
+                vertexOffset * sizeof(ShaderVertex)
+            );
+
+            vertexOffset += vertices->size();
+        }
+        object.params[0] = vertexOffset;
+        prevMesh         = mesh;
 
         if (params.size() > 0)
         {
@@ -292,21 +309,18 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
 
         firstTexIdx += textures.size();
         firstParamIdx += params.size();
+    }
 
-        // TODO this assumes the nodes are sorted by mesh,
-        // should do something more robust here...
-        const auto mesh = nodes[i]->GetMesh();
-        if (mesh != prevMesh)
-        {
-            const auto& vertices = mesh->GetVertices();
-            m_vertexBuffers[frameIndex]->Write(
-                vertices->data(),
-                vertices->size() * sizeof(ShaderVertex),
-                vertexOffset * sizeof(ShaderVertex)
-            );
-            prevMesh = mesh;
-            vertexOffset += vertices->size();
-        }
+    // TODO this kinda sucks too
+    // loop above will skip writing final mesh to buffer
+    {
+        const auto& finalMesh = nodes[nodes.size() - 1]->GetMesh();
+        const auto& vertices  = finalMesh->GetVertices();
+        m_vertexBuffers[frameIndex]->Write(
+            vertices->data(),
+            vertices->size() * sizeof(ShaderVertex),
+            vertexOffset * sizeof(ShaderVertex)
+        );
     }
 
     VkWriteDescriptorSet textureWrite = {};

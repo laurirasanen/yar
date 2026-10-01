@@ -14,6 +14,7 @@ namespace yar
 
 struct RenderStats
 {
+    uint32_t BatchCount;
     uint32_t NodeCount;
     size_t   VertexCount;
     size_t   IndexCount;
@@ -102,6 +103,7 @@ class IRenderer
 
     void ResetFrameStats()
     {
+        m_renderStats.BatchCount          = 0;
         m_renderStats.NodeCount           = 0;
         m_renderStats.VertexCount         = 0;
         m_renderStats.IndexCount          = 0;

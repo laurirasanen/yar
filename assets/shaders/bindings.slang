@@ -5,9 +5,9 @@
 
 #define UINT32_MAX 4294967295
 
-float4 SampleAlbedo(float2 uv, uint instanceID)
+float4 SampleAlbedo(float2 uv, uint instanceIndex)
 {
-    const uint matIdx = objects[instanceID].params[1];
+    const uint matIdx = objects[instanceIndex].params[1];
     const float4 missingAlbedo = float4(1.0, 0, 1.0, 1.0);
 
     if (matIdx >= UINT32_MAX)
@@ -25,9 +25,9 @@ float4 SampleAlbedo(float2 uv, uint instanceID)
     return textures[firstTexIdx].SampleLevel(uv, 0).rgba;
 }
 
-float3 SampleORM(float2 uv, uint instanceID)
+float3 SampleORM(float2 uv, uint instanceIndex)
 {
-    const uint matIdx = objects[instanceID].params[1];
+    const uint matIdx = objects[instanceIndex].params[1];
     const float3 missingORM = float3(1.0f, 0.8f, 0);
 
     if (matIdx >= UINT32_MAX)
@@ -62,9 +62,9 @@ float3 SampleORM(float2 uv, uint instanceID)
     return texVal;
 }
 
-float3 SampleNormal(float2 uv, uint instanceID)
+float3 SampleNormal(float2 uv, uint instanceIndex)
 {
-    const uint matIdx = objects[instanceID].params[1];
+    const uint matIdx = objects[instanceIndex].params[1];
     const float3 missingNormal = float3(0.5, 0.5, 1.0);
 
     if (matIdx >= UINT32_MAX)
@@ -82,9 +82,9 @@ float3 SampleNormal(float2 uv, uint instanceID)
     return textures[firstTexIdx + 2].SampleLevel(uv, 0).rgb;
 }
 
-float3 SampleEmissive(float2 uv, uint instanceID)
+float3 SampleEmissive(float2 uv, uint instanceIndex)
 {
-    const uint matIdx = objects[instanceID].params[1];
+    const uint matIdx = objects[instanceIndex].params[1];
     const float3 missingEmissive = float3(0.0, 0.0, 0.0);
 
     if (matIdx >= UINT32_MAX)
