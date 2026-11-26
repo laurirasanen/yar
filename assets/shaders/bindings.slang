@@ -5,6 +5,24 @@
 
 #define UINT32_MAX 4294967295
 
+#define TEX_SLOT_ALBEDO   0
+#define TEX_SLOT_ORM      1
+#define TEX_SLOT_NORMAL   2
+#define TEX_SLOT_EMISSIVE 3
+
+bool TextureIndex(uint matIdx, uint slot, out uint texIdx)
+{
+    const uint firstTexIdx = materials[matIdx].params[0];
+    const uint validTexMask = materials[matIdx].params[1];
+
+    const bool isSlotValid = (validTexMask & (1u << slot)) != 0;
+    const uint validTexBeforeSlot = countbits(validTexMask & ((1u << slot) - 1u));
+
+    texIdx = firstTexIdx + validTexBeforeSlot;
+
+    return isSlotValid;
+}
+
 float4 SampleAlbedo(float2 uv, uint instanceIndex)
 {
     const uint matIdx = objects[instanceIndex].params[1];
@@ -15,14 +33,13 @@ float4 SampleAlbedo(float2 uv, uint instanceIndex)
         return missingAlbedo;
     }
 
-    const uint firstTexIdx = materials[matIdx].params[0];
-    const uint texCount = materials[matIdx].params[1];
-    if (texCount < 1)
+    uint texIdx;
+    if (!TextureIndex(matIdx, TEX_SLOT_ALBEDO, texIdx))
     {
         return missingAlbedo;
     }
 
-    return textures[firstTexIdx].SampleLevel(uv, 0).rgba;
+    return textures[texIdx].SampleLevel(uv, 0).rgba;
 }
 
 float3 SampleORM(float2 uv, uint instanceIndex)
@@ -35,14 +52,13 @@ float3 SampleORM(float2 uv, uint instanceIndex)
         return missingORM;
     }
 
-    const uint firstTexIdx = materials[matIdx].params[0];
-    const uint texCount = materials[matIdx].params[1];
-    if (texCount < 2)
+    uint texIdx;
+    if (!TextureIndex(matIdx, TEX_SLOT_ORM, texIdx))
     {
         return missingORM;
     }
 
-    float3 texVal = textures[firstTexIdx + 1].SampleLevel(uv, 0).rgb;
+    float3 texVal = textures[texIdx].SampleLevel(uv, 0).rgb;
 
     const uint firstParamIdx = materials[matIdx].params[2];
     if (firstParamIdx < UINT32_MAX)
@@ -72,14 +88,13 @@ float3 SampleNormal(float2 uv, uint instanceIndex)
         return missingNormal;
     }
 
-    const uint firstTexIdx = materials[matIdx].params[0];
-    const uint texCount = materials[matIdx].params[1];
-    if (texCount < 3)
+    uint texIdx;
+    if (!TextureIndex(matIdx, TEX_SLOT_NORMAL, texIdx))
     {
         return missingNormal;
     }
 
-    return textures[firstTexIdx + 2].SampleLevel(uv, 0).rgb;
+    return textures[texIdx].SampleLevel(uv, 0).rgb;
 }
 
 float3 SampleEmissive(float2 uv, uint instanceIndex)
@@ -92,14 +107,13 @@ float3 SampleEmissive(float2 uv, uint instanceIndex)
         return missingEmissive;
     }
 
-    const uint firstTexIdx = materials[matIdx].params[0];
-    const uint texCount = materials[matIdx].params[1];
-    if (texCount < 4)
+    uint texIdx;
+    if (!TextureIndex(matIdx, TEX_SLOT_EMISSIVE, texIdx))
     {
         return missingEmissive;
     }
 
-    float3 texVal = textures[firstTexIdx + 3].SampleLevel(uv, 0).rgb;
+    float3 texVal = textures[texIdx].SampleLevel(uv, 0).rgb;
 
     const uint firstParamIdx = materials[matIdx].params[2];
     if (firstParamIdx < UINT32_MAX)

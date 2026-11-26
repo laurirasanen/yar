@@ -245,11 +245,14 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
         const auto& mat         = nodes[i]->GetMaterial();
         const auto  materialIdx = i;
 
-        std::vector<ResourceHandle<Texture>> textures = {};
+        uint32_t textureCount = 0;
+        uint32_t textureMask  = 0;
 
         // TODO: merge duplicate textures/mat
-        for (const auto& tex : mat->GetTextures())
+        const auto& matTextures = mat->GetTextures();
+        for (uint32_t slot = 0; slot < matTextures.size(); slot++)
         {
+            const auto& tex = matTextures[slot];
             if (!tex.IsValid())
             {
                 continue;
@@ -259,14 +262,15 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
             info.imageView             = tex->GetImageView();
             info.sampler               = tex->GetSampler();
             textureInfos.push_back(info);
-            textures.push_back(tex);
+            textureMask |= 1u << slot;
+            textureCount++;
         }
 
         const auto& params = mat->GetParameters();
 
         ShaderMaterialData matData = {};
-        matData.params[0]          = textures.size() > 0 ? firstTexIdx : UINT32_MAX;
-        matData.params[1]          = static_cast<uint32_t>(textures.size());
+        matData.params[0]          = textureCount > 0 ? firstTexIdx : UINT32_MAX;
+        matData.params[1]          = textureMask;
         matData.params[2]          = params.size() > 0 ? firstParamIdx : UINT32_MAX;
         matData.params[3]          = static_cast<uint32_t>(params.size());
 
@@ -307,7 +311,7 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
         m_objectBuffers[frameIndex]
             ->Write(&object, sizeof(ShaderObjectData), i * sizeof(ShaderObjectData));
 
-        firstTexIdx += textures.size();
+        firstTexIdx += textureCount;
         firstParamIdx += params.size();
     }
 
