@@ -21,6 +21,8 @@ World::~World()
 
 void World::AddEntity(std::shared_ptr<Entity> entity)
 {
+    std::scoped_lock worldLock {m_worldMutex};
+
     entity->Initialize();
     m_entities.push_back(entity);
 
@@ -34,6 +36,8 @@ void World::AddEntity(std::shared_ptr<Entity> entity)
 
 void World::Update(float deltaTime)
 {
+    std::scoped_lock worldLock {m_worldMutex};
+
     for (const auto& ent : m_entities)
     {
         ent->Update(deltaTime);
@@ -63,6 +67,8 @@ void World::Render()
     {
         return;
     }
+
+    std::scoped_lock worldLock {m_worldMutex};
 
     g_renderer->SetCamera(nullptr);
     for (const auto& ent : m_entities)
