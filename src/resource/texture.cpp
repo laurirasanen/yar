@@ -1,4 +1,5 @@
 #include "src/public/platform/fs.h"
+#include <vulkan/vulkan_core.h>
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 
@@ -196,6 +197,7 @@ bool Texture::DoLoad()
                 switch (m_type)
                 {
                     case TextureType::TEX_ALBEDO:
+                    case TextureType::TEX_EMISSIVE:
                     {
                         m_format = VK_FORMAT_R8G8B8A8_SRGB;
                         break;
@@ -203,7 +205,6 @@ bool Texture::DoLoad()
 
                     case TextureType::TEX_ORM:
                     case TextureType::TEX_NORMAL:
-                    case TextureType::TEX_EMISSIVE:
                     case TextureType::TEX_IBL_LUT:
                     {
                         m_format = VK_FORMAT_R8G8B8A8_UNORM;
