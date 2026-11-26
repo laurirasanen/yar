@@ -261,7 +261,7 @@ void SDLWindow::AggregateInput(WindowInput& input)
             input.joyRight.x = 0;
             input.joyRight.y = 0;
 
-            input.trigRight = 0;
+            input.trigLeft  = 0;
             input.trigRight = 0;
         }
     }
