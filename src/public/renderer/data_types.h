@@ -42,8 +42,8 @@ struct ShaderGlobalData
         lightColor   = glm::vec4(1.0f, 1.0f, 0.9f, 15.0f);
         ambientLight = glm::vec4(0.6f, 0.85f, 1.0f, 0.05f);
         SetExposure(1.0f);
-        SetContrast(1.0f);
-        SetIBLStrength(0.4f);
+        SetContrast(1.1f);
+        SetIBLStrength(0.45f);
         SetIBLMips(-1.0f);
     }
 
