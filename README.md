@@ -29,10 +29,11 @@ Dependencies:
 - vulkan
 
 ```sh
-./build_deps.sh
-./process_ibl.sh
+./scripts/build_deps.sh
+./scripts/process_ibl.sh
 meson setup build
 meson compile -C build
+./build/sample
 ```
 
 ## Acknowledgments
