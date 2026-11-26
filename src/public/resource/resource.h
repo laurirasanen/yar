@@ -303,6 +303,9 @@ extern std::shared_ptr<ResourceManager> g_resources;
 template<typename T>
 ResourceHandle<T>::ResourceHandle(const ResourceHandle<T>& other)
 {
+    const auto oldId          = m_resourceId;
+    const bool oldInitialized = m_initialized;
+
     if (other.IsInitialized())
     {
         g_resources->AddRef(other);
@@ -313,6 +316,11 @@ ResourceHandle<T>::ResourceHandle(const ResourceHandle<T>& other)
     {
         m_resourceId  = "";
         m_initialized = false;
+    }
+
+    if (oldInitialized)
+    {
+        g_resources->Release<T>(oldId);
     }
 }
 
@@ -324,6 +332,9 @@ ResourceHandle<T>& ResourceHandle<T>::operator=(const ResourceHandle<T>& other)
         return *this;
     }
 
+    const auto oldId          = m_resourceId;
+    const bool oldInitialized = m_initialized;
+
     if (other.IsInitialized())
     {
         g_resources->AddRef(other);
@@ -334,6 +345,11 @@ ResourceHandle<T>& ResourceHandle<T>::operator=(const ResourceHandle<T>& other)
     {
         m_resourceId  = "";
         m_initialized = false;
+    }
+
+    if (oldInitialized)
+    {
+        g_resources->Release<T>(oldId);
     }
 
     return *this;
