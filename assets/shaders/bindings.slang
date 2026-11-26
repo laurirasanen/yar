@@ -39,7 +39,7 @@ float4 SampleAlbedo(float2 uv, uint instanceIndex)
         return missingAlbedo;
     }
 
-    return textures[NonUniformResourceIndex(texIdx)].SampleLevel(uv, 0).rgba;
+    return textures[NonUniformResourceIndex(texIdx)].Sample(uv).rgba;
 }
 
 float3 SampleORM(float2 uv, uint instanceIndex)
@@ -58,7 +58,7 @@ float3 SampleORM(float2 uv, uint instanceIndex)
         return missingORM;
     }
 
-    float3 texVal = textures[NonUniformResourceIndex(texIdx)].SampleLevel(uv, 0).rgb;
+    float3 texVal = textures[NonUniformResourceIndex(texIdx)].Sample(uv).rgb;
 
     const uint firstParamIdx = materials[matIdx].params[2];
     if (firstParamIdx < UINT32_MAX)
@@ -94,7 +94,7 @@ float3 SampleNormal(float2 uv, uint instanceIndex)
         return missingNormal;
     }
 
-    return textures[NonUniformResourceIndex(texIdx)].SampleLevel(uv, 0).rgb;
+    return textures[NonUniformResourceIndex(texIdx)].Sample(uv).rgb;
 }
 
 float3 SampleEmissive(float2 uv, uint instanceIndex)
@@ -113,7 +113,7 @@ float3 SampleEmissive(float2 uv, uint instanceIndex)
         return missingEmissive;
     }
 
-    float3 texVal = textures[NonUniformResourceIndex(texIdx)].SampleLevel(uv, 0).rgb;
+    float3 texVal = textures[NonUniformResourceIndex(texIdx)].Sample(uv).rgb;
 
     const uint firstParamIdx = materials[matIdx].params[2];
     if (firstParamIdx < UINT32_MAX)
