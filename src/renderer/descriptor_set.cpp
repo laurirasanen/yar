@@ -47,7 +47,7 @@ DescriptorSet::DescriptorSet(uint32_t maxFrames)
 
     VkDescriptorSetLayoutBinding textureBinding = {};
     textureBinding.binding                      = BINDING_TEXTURES;
-    textureBinding.descriptorCount              = MAX_OBJECTS;
+    textureBinding.descriptorCount              = MAX_TEXTURES;
     textureBinding.descriptorType               = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
     textureBinding.stageFlags                   = VK_SHADER_STAGE_FRAGMENT_BIT;
     textureBinding.pImmutableSamplers           = nullptr;
@@ -227,52 +227,95 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
         return;
     }
 
-    if (nodes.size() >= MAX_OBJECTS)
+    if (nodes.size() > MAX_OBJECTS)
     {
         throw std::runtime_error("exceeded max object count");
     }
 
-    std::vector<VkDescriptorImageInfo> textureInfos = {};
+    std::vector<VkDescriptorImageInfo>            textureInfos    = {};
+    std::unordered_map<const Material*, uint32_t> materialIndices = {};
 
     uint32_t firstTexIdx   = 0;
     uint32_t firstParamIdx = 0;
     uint32_t vertexOffset  = 0;
+    uint32_t materialCount = 0;
 
     std::shared_ptr<SubMesh> prevMesh = nodes[0]->GetMesh();
 
     for (uint32_t i = 0; i < nodes.size(); i++)
     {
-        const auto& mat         = nodes[i]->GetMaterial();
-        const auto  materialIdx = i;
+        const auto& mat           = nodes[i]->GetMaterial();
+        const auto [it, isNewMat] = materialIndices.try_emplace(mat.get(), materialCount);
+        const auto materialIdx    = it->second;
 
-        uint32_t textureCount = 0;
-        uint32_t textureMask  = 0;
-
-        // TODO: merge duplicate textures/mat
-        const auto& matTextures = mat->GetTextures();
-        for (uint32_t slot = 0; slot < matTextures.size(); slot++)
+        if (isNewMat)
         {
-            const auto& tex = matTextures[slot];
-            if (!tex.IsValid())
+            uint32_t textureCount = 0;
+            uint32_t textureMask  = 0;
+
+            const auto& matTextures   = mat->GetTextures();
+            uint32_t    validTextures = 0;
+
+            for (const auto& tex : matTextures)
             {
-                continue;
+                if (tex.IsValid())
+                {
+                    validTextures++;
+                }
             }
-            VkDescriptorImageInfo info = {};
-            info.imageLayout           = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            info.imageView             = tex->GetImageView();
-            info.sampler               = tex->GetSampler();
-            textureInfos.push_back(info);
-            textureMask |= 1u << slot;
-            textureCount++;
+
+            const bool enoughSpace = textureInfos.size() + validTextures <= MAX_TEXTURES;
+
+            if (!enoughSpace)
+            {
+                // Consider increasing MAX_TEXTURES, or fix the scene...
+                LOG_WARN("Texture bindings are full! Remaining materials will be untextured.");
+            }
+            else
+            {
+                for (uint32_t slot = 0; slot < matTextures.size(); slot++)
+                {
+                    const auto& tex = matTextures[slot];
+                    if (!tex.IsValid())
+                    {
+                        continue;
+                    }
+                    VkDescriptorImageInfo info = {};
+                    info.imageLayout           = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                    info.imageView             = tex->GetImageView();
+                    info.sampler               = tex->GetSampler();
+                    textureInfos.push_back(info);
+                    textureMask |= 1u << slot;
+                    textureCount++;
+                }
+            }
+
+            const auto& params = mat->GetParameters();
+
+            if (params.size() > 0)
+            {
+                m_parameterBuffers[frameIndex]->Write(
+                    params.data(),
+                    params.size() * sizeof(float),
+                    firstParamIdx * sizeof(float)
+                );
+            }
+
+            ShaderMaterialData matData = {};
+            matData.params[0]          = textureCount > 0 ? firstTexIdx : UINT32_MAX;
+            matData.params[1]          = textureMask;
+            matData.params[2]          = params.size() > 0 ? firstParamIdx : UINT32_MAX;
+            matData.params[3]          = static_cast<uint32_t>(params.size());
+
+            m_materialBuffers[frameIndex]->Write(
+                &matData,
+                sizeof(ShaderMaterialData),
+                materialIdx * sizeof(ShaderMaterialData)
+            );
+            firstTexIdx += textureCount;
+            firstParamIdx += params.size();
+            materialCount++;
         }
-
-        const auto& params = mat->GetParameters();
-
-        ShaderMaterialData matData = {};
-        matData.params[0]          = textureCount > 0 ? firstTexIdx : UINT32_MAX;
-        matData.params[1]          = textureMask;
-        matData.params[2]          = params.size() > 0 ? firstParamIdx : UINT32_MAX;
-        matData.params[3]          = static_cast<uint32_t>(params.size());
 
         const auto&      trans  = nodes[i]->GetGlobalTransform();
         ShaderObjectData object = {};
@@ -282,6 +325,7 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
 
         // TODO this assumes the nodes are sorted by mesh,
         // should do something more robust here...
+        // like the unordered_map for materials above.
         const auto mesh = nodes[i]->GetMesh();
         if (mesh != prevMesh)
         {
@@ -297,22 +341,14 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
         object.params[0] = vertexOffset;
         prevMesh         = mesh;
 
-        if (params.size() > 0)
-        {
-            m_parameterBuffers[frameIndex]->Write(
-                params.data(),
-                params.size() * sizeof(float),
-                firstParamIdx * sizeof(float)
-            );
-        }
-
-        m_materialBuffers[frameIndex]
-            ->Write(&matData, sizeof(ShaderMaterialData), materialIdx * sizeof(ShaderMaterialData));
         m_objectBuffers[frameIndex]
             ->Write(&object, sizeof(ShaderObjectData), i * sizeof(ShaderObjectData));
+    }
 
-        firstTexIdx += textureCount;
-        firstParamIdx += params.size();
+    if (textureInfos.empty())
+    {
+        LOG_WARN("Got empty texture infos, this probably shouldn't happen.");
+        return;
     }
 
     // TODO this kinda sucks too

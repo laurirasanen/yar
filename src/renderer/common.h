@@ -18,6 +18,7 @@ namespace yar
     }
 
 #define MAX_OBJECTS    2048
+#define MAX_TEXTURES   2048
 #define VERT_BUFF_SIZE (1 << 22)
 
 constexpr static void ImGuiVkCheck(VkResult result)
