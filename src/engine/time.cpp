@@ -21,9 +21,14 @@ double Time::Uptime()
 
 void Time::UpdateFrameDelta()
 {
+    prevFrame = Now();
+}
+
+void Time::SampleFrameTime()
+{
     const auto now = Now();
-    DeltaFrame     = now - prevFrame;
-    prevFrame      = now;
+    DeltaFrame     = now - frameSample;
+    frameSample    = now;
 }
 
 void Time::UpdateTickDelta()
@@ -75,6 +80,7 @@ void Time::SetStart()
     prevTick      = startTime - TickInterval;
     prevTickStart = startTime;
     prevFrame     = startTime - FrameInterval;
+    frameSample   = startTime;
 }
 
 void Time::SetFrameRate(unsigned int fps)

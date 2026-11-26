@@ -27,6 +27,8 @@ class Time
 
     static void UpdateFrameDelta();
 
+    static void SampleFrameTime();
+
     static void UpdateTickDelta();
 
     static double TimeSinceEngineFrame();
@@ -65,6 +67,7 @@ class Time
 
   private:
     static inline double prevFrame;
+    static inline double frameSample;
     static inline double prevTick;
     static inline double prevTickStart;
     static inline double renderStart;

@@ -158,6 +158,8 @@ bool Engine::Frame()
     }
     Time::AntiLag = Time::Now() - start;
 
+    Time::SampleFrameTime();
+
     UpdateInput();
 
     const auto deltaTime = static_cast<float>(Time::DeltaFrame);
