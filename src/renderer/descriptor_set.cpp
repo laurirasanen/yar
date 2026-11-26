@@ -250,13 +250,12 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
 
     std::vector<VkDescriptorImageInfo>            textureInfos    = {};
     std::unordered_map<const Material*, uint32_t> materialIndices = {};
+    std::unordered_map<const SubMesh*, uint32_t>  meshIndices     = {};
 
     uint32_t firstTexIdx   = 0;
     uint32_t firstParamIdx = 0;
     uint32_t vertexOffset  = 0;
     uint32_t materialCount = 0;
-
-    std::shared_ptr<SubMesh> prevMesh = nodes[0]->GetMesh();
 
     for (uint32_t i = 0; i < nodes.size(); i++)
     {
@@ -339,13 +338,11 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
         object.normal           = trans.GetRotationMatrix();
         object.params[1]        = materialIdx;
 
-        // TODO this assumes the nodes are sorted by mesh,
-        // should do something more robust here...
-        // like the unordered_map for materials above.
-        const auto mesh = nodes[i]->GetMesh();
-        if (mesh != prevMesh)
+        const auto& mesh               = nodes[i]->GetMesh();
+        const auto [meshIt, isNewMesh] = meshIndices.try_emplace(mesh.get(), vertexOffset);
+        if (isNewMesh)
         {
-            const auto& vertices = prevMesh->GetVertices();
+            const auto& vertices = mesh->GetVertices();
             m_vertexBuffers[frameIndex]->Write(
                 vertices->data(),
                 vertices->size() * sizeof(ShaderVertex),
@@ -354,8 +351,7 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
 
             vertexOffset += vertices->size();
         }
-        object.params[0] = vertexOffset;
-        prevMesh         = mesh;
+        object.params[0] = meshIt->second;
 
         m_objectBuffers[frameIndex]
             ->Write(&object, sizeof(ShaderObjectData), i * sizeof(ShaderObjectData));
@@ -365,18 +361,6 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
     {
         LOG_WARN("Got empty texture infos, this probably shouldn't happen.");
         return;
-    }
-
-    // TODO this kinda sucks too
-    // loop above will skip writing final mesh to buffer
-    {
-        const auto& finalMesh = nodes[nodes.size() - 1]->GetMesh();
-        const auto& vertices  = finalMesh->GetVertices();
-        m_vertexBuffers[frameIndex]->Write(
-            vertices->data(),
-            vertices->size() * sizeof(ShaderVertex),
-            vertexOffset * sizeof(ShaderVertex)
-        );
     }
 
     VkWriteDescriptorSet textureWrite = {};
