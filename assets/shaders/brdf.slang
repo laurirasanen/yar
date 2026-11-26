@@ -114,7 +114,7 @@ float3 BRDF_IBL(
     float3 F = F_Schlick(LoH, f0, f90);
 
     const float3 diffuseColor = (1.0 - metallic) * basecolor.rgb;
-    float3 kD = (1.0 - F) * (1.0 - metallic);
+    float3 kD = 1.0 - F;
     float3 Fd = kD * iblDiffuse * diffuseColor * occlusion;
 
     const float2 lutUV = float2(NoV, perceptualRoughness);
