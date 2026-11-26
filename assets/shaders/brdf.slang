@@ -93,14 +93,12 @@ float3 BRDF_IBL(
     float occlusion
 )
 {
-    const float roughness = perceptualRoughness * perceptualRoughness;
-
     const float3 L = normalize(reflect(-worldView, worldNormal));
 
     const float NoV = max(dot(N, V), 0.0);
 
     const float specularMips = globalData->settings.z;
-    const float specularLod = roughness * (specularMips - 1.0);
+    const float specularLod = perceptualRoughness * (specularMips - 1.0);
     float3 D = texIBLFiltered[1].SampleLevel(L, specularLod).rgb
         * globalData->settings.w;
 
