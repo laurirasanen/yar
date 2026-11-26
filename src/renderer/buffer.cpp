@@ -187,7 +187,10 @@ void Buffer::Clear()
     std::memset(mappedData, 0, allocInfo.size);
     vmaUnmapMemory(g_vma, m_vmaAllocation);
 
-    if (!(allocInfo.memoryType & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT))
+    VkMemoryPropertyFlags memProps {};
+    vmaGetAllocationMemoryProperties(g_vma, m_vmaAllocation, &memProps);
+
+    if (!(memProps & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT))
     {
         vmaFlushAllocation(g_vma, m_vmaAllocation, 0, allocInfo.size);
     }
