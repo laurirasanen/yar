@@ -323,13 +323,17 @@ ResourceHandle<Texture> GLTF::ReadTexture(
         return ResourceHandle<Texture>();
     }
 
-    if (!view->texture->image)
+    const cgltf_image* image = view->texture->has_basisu && view->texture->basisu_image
+                                   ? view->texture->basisu_image
+                                   : view->texture->image;
+
+    if (!image)
     {
         LOG_ERROR("Texture has no image");
         return ResourceHandle<Texture>();
     }
 
-    if (!view->texture->image->buffer_view)
+    if (!image->buffer_view)
     {
         LOG_ERROR("Image has no buffer view");
         return ResourceHandle<Texture>();
@@ -340,9 +344,9 @@ ResourceHandle<Texture> GLTF::ReadTexture(
     {
         name = std::string {view->texture->name};
     }
-    else if (view->texture->image->name)
+    else if (image->name)
     {
-        name = std::string {view->texture->image->name};
+        name = std::string {image->name};
     }
     else
     {
@@ -352,9 +356,8 @@ ResourceHandle<Texture> GLTF::ReadTexture(
 
     LOG_DEBUG("Loading texture {}", name);
 
-    const auto data =
-        static_cast<const void*>(cgltf_buffer_view_data(view->texture->image->buffer_view));
-    const auto size = static_cast<size_t>(view->texture->image->buffer_view->size);
+    const auto data = static_cast<const void*>(cgltf_buffer_view_data(image->buffer_view));
+    const auto size = static_cast<size_t>(image->buffer_view->size);
 
     return g_resources->Load<Texture>(std::format("{}->{}", prefix, name), type, true, size, data);
 }
