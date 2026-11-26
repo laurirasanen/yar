@@ -48,10 +48,6 @@ struct VertexOut
     PixelOut output;
 
     const float4 albedo = SampleAlbedo(input.uv, input.instanceIndex);
-    if (albedo.a < 0.01)
-    {
-        discard;
-    }
 
     const float3 orm = SampleORM(input.uv, input.instanceIndex);
     const float occlusion = orm.r;
