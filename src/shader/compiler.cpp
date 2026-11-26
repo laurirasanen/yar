@@ -19,7 +19,7 @@ ShaderCompiler::ShaderCompiler()
     sessionDesc.targets            = &targetDesc;
     sessionDesc.targetCount        = 1;
 
-    std::array<slang::CompilerOptionEntry, 4> options = {
+    std::array<slang::CompilerOptionEntry, 5> options = {
         slang::CompilerOptionEntry(
             slang::CompilerOptionName::Optimization,
             slang::CompilerOptionValue(
@@ -52,6 +52,16 @@ ShaderCompiler::ShaderCompiler()
         slang::CompilerOptionEntry(
             slang::CompilerOptionName::WarningsAsErrors,
             slang::CompilerOptionValue(slang::CompilerOptionValueKind::String, 0, 0, "all", nullptr)
+        ),
+        slang::CompilerOptionEntry(
+            slang::CompilerOptionName::DisableWarning,
+            slang::CompilerOptionValue(
+                slang::CompilerOptionValueKind::String,
+                0,
+                0,
+                "41012", // profile caps updated automatically
+                nullptr
+            )
         )
     };
     sessionDesc.compilerOptionEntries    = options.data();
