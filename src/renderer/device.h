@@ -205,8 +205,9 @@ class VulkanDevice
     std::vector<VkSemaphore> m_acquireSemaphores;
     std::vector<VkSemaphore> m_releaseSemaphores;
 
-    VkDescriptorPool m_vkDescriptorPool;
-    VkDescriptorPool m_vkImGuiDescriptorPool;
+    VkDescriptorPool m_vkDescriptorPool            = VK_NULL_HANDLE;
+    VkDescriptorPool m_vkPostProcessDescriptorPool = VK_NULL_HANDLE;
+    VkDescriptorPool m_vkImGuiDescriptorPool       = VK_NULL_HANDLE;
 
     uint32_t m_swapchainImageIndex;
     uint32_t m_currentFrame;

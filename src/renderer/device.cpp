@@ -39,7 +39,10 @@ VulkanDevice::~VulkanDevice()
 
     vkDeviceWaitIdle(m_vkDevice);
 
+    DestroyPostprocessing();
+
     vkDestroyDescriptorPool(m_vkDevice, m_vkDescriptorPool, nullptr);
+    vkDestroyDescriptorPool(m_vkDevice, m_vkPostProcessDescriptorPool, nullptr);
     vkDestroyDescriptorPool(m_vkDevice, m_vkImGuiDescriptorPool, nullptr);
 
     for (auto& fence : m_inFlightFences)
@@ -61,8 +64,6 @@ VulkanDevice::~VulkanDevice()
     vkDestroyCommandPool(m_vkDevice, m_vkCommandPool, nullptr);
 
     DestroySwapchain();
-
-    DestroyPostprocessing();
 
     DestroyVulkanAllocator();
 
@@ -464,7 +465,7 @@ void VulkanDevice::SetupPostprocessing()
     {
         auto pass = std::make_shared<DownsamplePass>(
             m_vkDevice,
-            m_vkDescriptorPool,
+            m_vkPostProcessDescriptorPool,
             GetColorFormat(),
             GetDepthFormat()
         );
@@ -481,7 +482,7 @@ void VulkanDevice::SetupPostprocessing()
     {
         auto pass = std::make_shared<UpsamplePass>(
             m_vkDevice,
-            m_vkDescriptorPool,
+            m_vkPostProcessDescriptorPool,
             GetColorFormat(),
             GetDepthFormat()
         );
@@ -496,7 +497,7 @@ void VulkanDevice::SetupPostprocessing()
 
     m_tonemapPass = std::make_shared<TonemapPass>(
         m_vkDevice,
-        m_vkDescriptorPool,
+        m_vkPostProcessDescriptorPool,
         GetSwapchainImageFormat(),
         GetDepthFormat()
     );
@@ -507,6 +508,11 @@ void VulkanDevice::DestroyPostprocessing()
     m_downsamplePasses.clear();
     m_upsamplePasses.clear();
     m_tonemapPass.reset();
+
+    VK_CHECK(
+        vkResetDescriptorPool(m_vkDevice, m_vkPostProcessDescriptorPool, 0),
+        "Failed to reset post-process descriptor pool"
+    );
 }
 
 void VulkanDevice::RecreateSwapchain()
@@ -1090,15 +1096,46 @@ void VulkanDevice::CreateDescriptorPools()
     std::array<VkDescriptorPoolSize, 2> poolSizes = {sbPoolSize, imagePoolSize};
 
     VkDescriptorPoolCreateInfo poolInfo {};
-    poolInfo.sType                 = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    poolInfo.poolSizeCount         = static_cast<uint32_t>(poolSizes.size());
-    poolInfo.pPoolSizes            = poolSizes.data();
-    const uint32_t postProcessSets = 32; // TODO this sucks
-    poolInfo.maxSets               = MAX_FRAMES_IN_FLIGHT * (1 + postProcessSets);
+    poolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+    poolInfo.poolSizeCount = static_cast<uint32_t>(poolSizes.size());
+    poolInfo.pPoolSizes    = poolSizes.data();
+    poolInfo.maxSets       = MAX_FRAMES_IN_FLIGHT;
 
     VK_CHECK(
         vkCreateDescriptorPool(m_vkDevice, &poolInfo, nullptr, &m_vkDescriptorPool),
         "Failed to create descriptor pool"
+    );
+
+    // TODO this also kinda sucks
+    // get requirements from the actual PP in use.
+    const uint32_t downsampleSets  = m_bloomPassCount;
+    const uint32_t upsampleSets    = downsampleSets - 1;
+    const uint32_t tonemapSets     = 1;
+    const uint32_t postProcessSets = downsampleSets + upsampleSets + tonemapSets;
+
+    const uint32_t downsampleTextures  = m_bloomPassCount;
+    const uint32_t upsampleTextures    = 2 * (downsampleTextures - 1);
+    const uint32_t tonemapTextures     = 2;
+    const uint32_t postProcessTextures = downsampleTextures + upsampleTextures + tonemapTextures;
+
+    VkDescriptorPoolSize postProcessPoolSize {};
+    postProcessPoolSize.type            = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    postProcessPoolSize.descriptorCount = MAX_FRAMES_IN_FLIGHT * postProcessTextures;
+
+    VkDescriptorPoolCreateInfo postProcessPoolInfo {};
+    postProcessPoolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+    postProcessPoolInfo.poolSizeCount = 1;
+    postProcessPoolInfo.pPoolSizes    = &postProcessPoolSize;
+    postProcessPoolInfo.maxSets       = MAX_FRAMES_IN_FLIGHT * postProcessSets;
+
+    VK_CHECK(
+        vkCreateDescriptorPool(
+            m_vkDevice,
+            &postProcessPoolInfo,
+            nullptr,
+            &m_vkPostProcessDescriptorPool
+        ),
+        "Failed to create post-process descriptor pool"
     );
 
     VkDescriptorPoolSize imGuiPoolSize {};
