@@ -165,18 +165,8 @@ void PostProcessPass::CreateOutput(uint32_t outputWidth, uint32_t outputHeight)
         m_outputSamplerMode
     );
 
-    TransitionImageLayout(
-        device.GetCommandBuffer(),
-        m_colorOutput.Image,
-        VK_IMAGE_LAYOUT_UNDEFINED,
-        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-        VK_ACCESS_2_NONE,
-        VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT
-    );
-
-    m_ownOutput = true;
+    m_ownOutput       = true;
+    m_ownOutputLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 }
 
 void PostProcessPass::Render(VkCommandBuffer commandBuffer, uint32_t frameIndex)
@@ -186,6 +176,28 @@ void PostProcessPass::Render(VkCommandBuffer commandBuffer, uint32_t frameIndex)
 
     renderer->BeginDebugLabel(commandBuffer, m_name, {0.75f, 0.5f, 1.0f, 0.8f});
 
+    VkAttachmentLoadOp loadOp = m_outputLoadOp;
+    if (m_ownOutput)
+    {
+        if (m_ownOutputLayout == VK_IMAGE_LAYOUT_UNDEFINED)
+        {
+            loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+        }
+
+        TransitionImageLayout(
+            commandBuffer,
+            m_colorOutput.Image,
+            m_ownOutputLayout,
+            VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+            VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+            VK_ACCESS_2_NONE,
+            VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT
+        );
+
+        m_ownOutputLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    }
+
     VkClearValue clearColor {};
     clearColor.color = {
         {0.0f, 0.0f, 0.0f, 1.0f}
@@ -194,7 +206,7 @@ void PostProcessPass::Render(VkCommandBuffer commandBuffer, uint32_t frameIndex)
     VkRenderingAttachmentInfo colorAttachment {};
     colorAttachment.sType       = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
     colorAttachment.clearValue  = clearColor;
-    colorAttachment.loadOp      = m_outputLoadOp;
+    colorAttachment.loadOp      = loadOp;
     colorAttachment.storeOp     = VK_ATTACHMENT_STORE_OP_STORE;
     colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
     colorAttachment.imageView   = m_colorOutput.ImageView;

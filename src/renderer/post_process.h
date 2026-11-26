@@ -73,6 +73,7 @@ class PostProcessPass
     RenderAttachment     m_colorOutput;
     VkSamplerAddressMode m_outputSamplerMode;
     bool                 m_ownOutput;
+    VkImageLayout        m_ownOutputLayout;
 };
 
 class DownsamplePass : public PostProcessPass
