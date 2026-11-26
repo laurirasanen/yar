@@ -62,7 +62,7 @@ Buffer::Buffer(
 
         default:
         {
-            std::runtime_error("Unhandled buffer type");
+            throw std::runtime_error("Unhandled buffer type");
         }
     }
 
