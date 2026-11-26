@@ -1,5 +1,6 @@
 #include "../public/log.h"
 #include "../public/time_util.h"
+#include "../public/util.h"
 
 #include <cmath>
 
@@ -28,17 +29,18 @@ void Time::UpdateFrameDelta()
 void Time::UpdateTickDelta()
 {
     const auto now = Now();
-    DeltaTick      = now - prevTick;
-    prevTick       = now;
+    DeltaTickWall  = now - prevTickStart;
+    prevTickStart  = now;
 
-    if (DeltaTick > SlowTickThreshold)
+    prevTick += TickInterval;
+    DeltaTick = TickInterval;
+
+    const double delay = now - prevTick;
+
+    if (delay > SlowTicksLimit * TickInterval)
     {
-        LOG_WARN(
-            "Engine: Tick ran slow at {}, clamp delta to {}",
-            Pretty(DeltaTick),
-            Pretty(SlowTickThreshold)
-        );
-        DeltaTick = SlowTickThreshold;
+        LOG_WARN("Engine: Tick {} behind, skipping", Pretty(delay));
+        prevTick = now;
     }
 }
 
@@ -54,7 +56,7 @@ double Time::TimeSinceEngineTick()
 
 double Time::TickFraction()
 {
-    return TimeSinceEngineTick() / TickInterval;
+    return CLAMP(TimeSinceEngineTick() / TickInterval, 0.0, 1.0);
 }
 
 bool Time::TimeForEngineFrame()
@@ -69,9 +71,10 @@ bool Time::TimeForEngineTick()
 
 void Time::SetStart()
 {
-    startTime = Now();
-    prevTick  = startTime - TickInterval;
-    prevFrame = startTime - FrameInterval;
+    startTime     = Now();
+    prevTick      = startTime - TickInterval;
+    prevTickStart = startTime;
+    prevFrame     = startTime - FrameInterval;
 }
 
 void Time::SetFrameRate(unsigned int fps)

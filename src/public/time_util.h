@@ -51,6 +51,7 @@ class Time
 
     static inline double DeltaFrame;
     static inline double DeltaTick;
+    static inline double DeltaTickWall;
     static inline double DeltaRender;
 
     static inline double AntiLag = 0.0;
@@ -58,13 +59,14 @@ class Time
     static inline unsigned int FrameRate     = 60;
     static inline double       FrameInterval = 1.0 / FrameRate;
 
-    static constexpr const unsigned int TickRate          = 60;
-    static constexpr const double       TickInterval      = 1.0 / TickRate;
-    static constexpr const double       SlowTickThreshold = 2.0 * TickInterval;
+    static constexpr const unsigned int TickRate       = 60;
+    static constexpr const double       TickInterval   = 1.0 / TickRate;
+    static constexpr const double       SlowTicksLimit = 3;
 
   private:
     static inline double prevFrame;
     static inline double prevTick;
+    static inline double prevTickStart;
     static inline double renderStart;
     static inline double startTime;
 };

@@ -109,7 +109,11 @@ void UI::DebugWindow()
         ImGui::Text("  Present: %s", Time::Pretty(renderStats.PresentTime).c_str());
         ImGui::Text("    Block: %s", Time::Pretty(renderStats.PresentBlockTime).c_str());
 
-        ImGui::Text("TPS: %.0f (%s)", 1.0 / Time::DeltaTick, Time::Pretty(Time::DeltaTick).c_str());
+        ImGui::Text(
+            "TPS: %.0f (%s)",
+            1.0 / Time::DeltaTickWall,
+            Time::Pretty(Time::DeltaTickWall).c_str()
+        );
 
         const auto phyStats = g_physics->GetStats();
         ImGui::Text("Physics:");
