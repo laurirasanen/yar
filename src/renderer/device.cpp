@@ -983,13 +983,14 @@ void VulkanDevice::CreateLogicalDevice()
 
     // 1.2
     VkPhysicalDeviceVulkan12Features vk12Features {};
-    vk12Features.sType                  = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
-    vk12Features.bufferDeviceAddress    = VK_TRUE;
-    vk12Features.runtimeDescriptorArray = VK_TRUE;
-    vk12Features.shaderInt8             = VK_TRUE;
-    vk12Features.storagePushConstant8   = VK_TRUE;
-    vk12Features.scalarBlockLayout      = VK_TRUE;
-    vk12Features.pNext                  = &vk11Features;
+    vk12Features.sType               = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+    vk12Features.bufferDeviceAddress = VK_TRUE;
+    vk12Features.descriptorBindingPartiallyBound = VK_TRUE;
+    vk12Features.runtimeDescriptorArray          = VK_TRUE;
+    vk12Features.shaderInt8                      = VK_TRUE;
+    vk12Features.storagePushConstant8            = VK_TRUE;
+    vk12Features.scalarBlockLayout               = VK_TRUE;
+    vk12Features.pNext                           = &vk11Features;
 
     // 1.3
     VkPhysicalDeviceVulkan13Features vk13Features {};
