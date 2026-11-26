@@ -122,7 +122,12 @@ class Mesh : public Resource
             const auto uv1 = vertices[idx1].uv - vertices[idx0].uv;
             const auto uv2 = vertices[idx2].uv - vertices[idx0].uv;
 
-            const auto r = 1.0f / (uv1.x * uv2.y - uv2.x * uv1.y);
+            const auto det = uv1.x * uv2.y - uv2.x * uv1.y;
+            if (glm::abs(det) < 1e-12f)
+            {
+                continue;
+            }
+            const auto r = 1.0f / det;
 
             const auto tangent   = r * (edge1 * uv2.y - edge2 * uv1.y);
             const auto bitangent = -r * (edge2 * uv1.x - edge1 * uv2.x);
@@ -137,14 +142,20 @@ class Mesh : public Resource
 
         for (size_t v = 0; v < vertices.size(); v++)
         {
-            const auto cross = glm::cross(vertices[v].normal, vertices[v].tangent);
+            const auto& normal = vertices[v].normal;
+            auto tangent = vertices[v].tangent - normal * glm::dot(normal, vertices[v].tangent);
+
+            if (glm::dot(tangent, tangent) < 1e-12f)
+            {
+                const auto axis =
+                    glm::abs(normal.x) < 0.9f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
+                tangent = glm::cross(normal, axis);
+            }
+
+            const auto cross = glm::cross(normal, tangent);
             const auto sign  = glm::dot(cross, bitangents[v]) < 0 ? -1.0f : 1.0f;
-            vertices[v].tangent =
-                glm::normalize(
-                    vertices[v].tangent
-                    - vertices[v].normal * glm::dot(vertices[v].normal, vertices[v].tangent)
-                )
-                * sign;
+
+            vertices[v].tangent = glm::normalize(tangent) * sign;
         }
     }
 
