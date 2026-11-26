@@ -75,7 +75,7 @@ class ExampleApp : public IApplication
             g_renderer->SetIBLStrength(g_renderer->GetIBLStrength() - 0.05f);
         }
 
-        if (frameInput.IsDown(Key::KEY_INTERACT) && !m_wantSpawn && Time::Now() > m_lastSpawn + 0.5)
+        if (frameInput.IsDown(Key::KEY_INTERACT))
         {
             m_wantSpawn = true;
         }
@@ -101,12 +101,12 @@ class ExampleApp : public IApplication
         auto body = m_floor->GetComponent<RigidBodyComponent>();
         body->SetAngularVelocity({0, 0.5f, 0});
 
-        if (m_wantSpawn)
+        if (m_wantSpawn && Time::Now() > m_lastSpawn + 0.1)
         {
             auto pos = m_camera->transform.GetPosition();
             auto vel = m_camera->transform.Forward() * 10.0f;
             ShootHelmet(pos, {RAND_FLOAT(360.0f), RAND_FLOAT(360.0f), RAND_FLOAT(360.0f)}, vel);
-            m_lastSpawn = Time::Now() + 0.5;
+            m_lastSpawn = Time::Now();
             m_wantSpawn = false;
         }
     }
