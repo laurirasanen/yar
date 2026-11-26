@@ -76,21 +76,35 @@ void VulkanDevice::Begin()
         "Failed waiting for in flight fence"
     );
 
-    VK_CHECK(
-        vkResetFences(m_vkDevice, 1, &m_inFlightFences[m_currentFrame]),
-        "Failed to reset in flight fence"
-    );
+    constexpr int maxAcquireAttempts = 3;
+    const auto    startAcquire       = Time::Now();
+    VkResult      imageResult        = VkResult::VK_ERROR_OUT_OF_DATE_KHR;
 
-    const auto startAcquire = Time::Now();
-    auto       imageResult  = vkAcquireNextImageKHR(
-        m_vkDevice,
-        m_vkSwapchain,
-        UINT64_MAX,
-        m_acquireSemaphores[m_currentFrame],
-        VK_NULL_HANDLE,
-        &m_swapchainImageIndex
-    );
+    for (int i = 0; i < maxAcquireAttempts; i++)
+    {
+        // If vkAcquireNextImageKHR does not successfully acquire an image,
+        // semaphore and fence are unaffected.
+        imageResult = vkAcquireNextImageKHR(
+            m_vkDevice,
+            m_vkSwapchain,
+            UINT64_MAX,
+            m_acquireSemaphores[m_currentFrame],
+            VK_NULL_HANDLE,
+            &m_swapchainImageIndex
+        );
+        if (imageResult != VK_ERROR_OUT_OF_DATE_KHR)
+        {
+            break;
+        }
+        RecreateSwapchain();
+    }
+
     g_renderer->GetRenderStats().AcquireBlockTime = Time::Now() - startAcquire;
+
+    if (imageResult != VK_SUCCESS && imageResult != VK_SUBOPTIMAL_KHR)
+    {
+        throw std::runtime_error("Failed to acquire next swapchain image");
+    }
 
     if (m_swapchainImageIndex >= m_swapchainImageCount)
     {
@@ -103,15 +117,10 @@ void VulkanDevice::Begin()
         );
     }
 
-    if (imageResult == VK_ERROR_OUT_OF_DATE_KHR)
-    {
-        RecreateSwapchain();
-        return;
-    }
-    else if (imageResult != VK_SUCCESS && imageResult != VK_SUBOPTIMAL_KHR)
-    {
-        throw std::runtime_error("Failed to acquire next swapchain image");
-    }
+    VK_CHECK(
+        vkResetFences(m_vkDevice, 1, &m_inFlightFences[m_currentFrame]),
+        "Failed to reset in flight fence"
+    );
 
     VK_CHECK(
         vkResetCommandBuffer(m_vkCommandBuffers[m_currentFrame], 0),
