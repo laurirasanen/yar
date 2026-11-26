@@ -96,10 +96,8 @@ float3 BRDF_IBL(
     const float roughness = perceptualRoughness * perceptualRoughness;
 
     const float3 L = normalize(reflect(-worldView, worldNormal));
-    const float3 H = normalize(worldView + L);
 
     const float NoV = max(dot(N, V), 0.0);
-    const float LoH = clamp(dot(L, H), 0.0, 1.0);
 
     const float specularMips = globalData->settings.z;
     const float specularLod = roughness * (specularMips - 1.0);
@@ -110,18 +108,17 @@ float3 BRDF_IBL(
         * globalData->settings.w;
 
     float3 f0 = lerp(0.04, basecolor.rgb, metallic);
-    float f90 = clamp(0.5 + 2.0 * roughness * LoH * LoH, 0.0, 1.0);
-    float3 F = F_Schlick(LoH, f0, f90);
+
+    // LUT already has fresnel, use f0 directly instead of shlick.
+    const float2 lutUV = float2(NoV, perceptualRoughness);
+    const float2 visLUT = texIBL[1].Sample(lutUV).rg;
+    float3 F = f0 * visLUT.x + visLUT.y;
 
     const float3 diffuseColor = (1.0 - metallic) * basecolor.rgb;
     float3 kD = 1.0 - F;
     float3 Fd = kD * iblDiffuse * diffuseColor * occlusion;
 
-    const float2 lutUV = float2(NoV, perceptualRoughness);
-    const float2 visLUT = texIBL[1].Sample(lutUV).rg;
-    float3 FV = F * visLUT.x + visLUT.y;
-
-    float3 Fr = D * FV;
+    float3 Fr = D * F;
 
     return Fd + Fr;
 }
