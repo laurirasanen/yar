@@ -159,7 +159,7 @@ void Physics::AddShape(
         case PhysicsShapeType::SHAPE_CAPSULE:
         {
             const auto radius      = MAX(extent.x, extent.z);
-            const auto offset      = MAX(0.0f, extent.z - radius);
+            const auto offset      = MAX(0.0f, extent.y - radius);
             const auto localCenter = rotation * glm::vec3 {0, offset, 0};
             const auto center1     = GlmToB3(position + localCenter);
             const auto center2     = GlmToB3(position - localCenter);
