@@ -1034,10 +1034,15 @@ void VulkanDevice::CreateLogicalDevice()
         queueCreateInfos.push_back(queueCreateInfo);
     }
 
+    VkPhysicalDeviceFeatures supported {};
+    vkGetPhysicalDeviceFeatures(m_vkPhysicalDevice, &supported);
+    m_supportsBC = supported.textureCompressionBC;
+
     // 1.0
     VkPhysicalDeviceFeatures2 deviceFeatures {};
-    deviceFeatures.features.samplerAnisotropy = VK_TRUE;
-    deviceFeatures.sType                      = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+    deviceFeatures.features.samplerAnisotropy    = VK_TRUE;
+    deviceFeatures.features.textureCompressionBC = supported.textureCompressionBC;
+    deviceFeatures.sType                         = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
 
     // 1.1
     VkPhysicalDeviceVulkan11Features vk11Features {};

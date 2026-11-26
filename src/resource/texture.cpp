@@ -1,4 +1,5 @@
 #include "src/public/platform/fs.h"
+#include <ktx.h>
 #include <vulkan/vulkan_core.h>
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
@@ -16,6 +17,13 @@
 
 namespace yar
 {
+static bool IsKtx2(const void* data, size_t size)
+{
+    static constexpr uint8_t magic[12] =
+        {0xAB, 0x4B, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A};
+    return data != nullptr && size >= sizeof(magic) && std::memcmp(data, magic, sizeof(magic)) == 0;
+}
+
 Texture::Texture(std::string name, TextureType type, bool filter) :
     Resource(name),
     m_type(type),
@@ -60,7 +68,9 @@ bool Texture::DoLoad()
         return false;
     }
 
-    if (m_type == TextureType::TEX_KTX)
+    const bool isKtx = m_type == TextureType::TEX_KTX || IsKtx2(m_data, m_size);
+
+    if (isKtx)
     {
         ktxTexture*         kTexture;
         KTX_error_code      result;
@@ -86,7 +96,25 @@ bool Texture::DoLoad()
         if (result != KTX_SUCCESS)
         {
             LOG_ERROR("Failed to create KTX {}: {}", GetId(), static_cast<int>(result));
+            ktxVulkanDeviceInfo_Destruct(&vdi);
             return false;
+        }
+
+        if (kTexture->classId == ktxTexture2_c)
+        {
+            auto* kTexture2 = reinterpret_cast<ktxTexture2*>(kTexture);
+            if (ktxTexture2_NeedsTranscoding(kTexture2))
+            {
+                const auto target = device.SupportsBC() ? KTX_TTF_BC7_RGBA : KTX_TTF_RGBA32;
+                result            = ktxTexture2_TranscodeBasis(kTexture2, target, 0);
+                if (result != KTX_SUCCESS)
+                {
+                    LOG_ERROR("Failed to transcode KTX {}: {}", GetId(), static_cast<int>(result));
+                    ktxTexture_Destroy(kTexture);
+                    ktxVulkanDeviceInfo_Destruct(&vdi);
+                    return false;
+                }
+            }
         }
 
         result = ktxTexture_VkUploadEx(
@@ -101,6 +129,8 @@ bool Texture::DoLoad()
         if (result != KTX_SUCCESS)
         {
             LOG_ERROR("Failed to upload KTX {}: {}", GetId(), static_cast<int>(result));
+            ktxTexture_Destroy(kTexture);
+            ktxVulkanDeviceInfo_Destruct(&vdi);
             return false;
         }
 
@@ -464,7 +494,7 @@ bool Texture::DoUnload()
     vkDestroySampler(device, m_sampler, nullptr);
     vkDestroyImageView(device, m_imageView, nullptr);
 
-    if (m_type == TextureType::TEX_KTX)
+    if (m_ktxVulkanTexture)
     {
         ktxVulkanTexture_Destruct(m_ktxVulkanTexture.get(), device, nullptr);
     }

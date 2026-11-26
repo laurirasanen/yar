@@ -149,6 +149,11 @@ class VulkanDevice
         return m_msaaSamples;
     }
 
+    bool SupportsBC() const
+    {
+        return m_supportsBC;
+    }
+
   private:
     void SetupPostprocessing();
     void DestroyPostprocessing();
@@ -222,6 +227,7 @@ class VulkanDevice
     uint32_t m_currentFrame;
 
     bool m_frameBufferResized = false;
+    bool m_supportsBC         = false;
 
     const uint8_t                                m_bloomPassCount = 8;
     std::vector<std::shared_ptr<DownsamplePass>> m_downsamplePasses;
