@@ -37,18 +37,18 @@ bool GLTF::Load(const std::string& path, std::vector<GltfData>& output)
         return false;
     }
 
-    result = cgltf_validate(data);
-    if (result != cgltf_result_success)
-    {
-        LOG_ERROR("Failed to validate gltf ({}): {}", static_cast<int>(result), cpath);
-        cgltf_free(data);
-        return false;
-    }
-
     result = cgltf_load_buffers(&options, data, cpath);
     if (result != cgltf_result_success)
     {
         LOG_ERROR("Failed to read gltf buffers ({}): {}", static_cast<int>(result), cpath);
+        cgltf_free(data);
+        return false;
+    }
+
+    result = cgltf_validate(data);
+    if (result != cgltf_result_success)
+    {
+        LOG_ERROR("Failed to validate gltf ({}): {}", static_cast<int>(result), cpath);
         cgltf_free(data);
         return false;
     }
