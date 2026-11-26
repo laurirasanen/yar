@@ -288,7 +288,7 @@ void PostProcessPass::TransitionOutput()
     TransitionImageLayout(
         device.GetCommandBuffer(),
         m_colorOutput.Image,
-        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        m_ownOutputLayout,
         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
         VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
         VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
