@@ -120,7 +120,7 @@ slang_dep = cpp.find_library(
 
 ktx_dep = cpp.find_library(
   'ktx',
-  dirs: [source_dir + '/thirdparty/KTX-Software/lib/build'],
+  dirs: [source_dir + '/thirdparty/KTX-Software/build/Release'],
 )
 
 box3d_opt = cmake.subproject_options()

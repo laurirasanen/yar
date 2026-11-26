@@ -11,19 +11,13 @@ git submodule update --init --recursive
 
 #export LDFLAGS="-static-libstdc++"
 
-echo "BUILDING glTF-IBL-Sampler"
-rm -rf "$ROOT/thirdparty/glTF-IBL-Sampler/build"
-cd "$ROOT/thirdparty/glTF-IBL-Sampler"
-
 # 2.8.12 in 2026? Khronos please
 # support for < 3.5 has been dropped
 export CMAKE_POLICY_VERSION_MINIMUM=3.5
-cmake . -B build
-cmake --build build
 
 echo "BUILDING KTXLIB"
-rm -rf "$ROOT/thirdparty/KTX-Software/lib/build"
-cd "$ROOT/thirdparty/KTX-Software/lib"
+rm -rf "$ROOT/thirdparty/KTX-Software/build"
+cd "$ROOT/thirdparty/KTX-Software/"
 
 cmake . -B build \
     -DLIBKTX_VERSION_READ_ONLY=OFF \
@@ -32,8 +26,17 @@ cmake . -B build \
     -DLIBKTX_FEATURE_KTX2=ON \
     -DLIBKTX_FEATURE_VK_UPLOAD=ON \
     -DLIBKTX_FEATURE_GL_UPLOAD=OFF \
-    -DLIBKTX_FEATURE_ETC_UNPACK=OFF
+    -DLIBKTX_FEATURE_ETC_UNPACK=OFF \
+    -DKTX_FEATURE_TOOLS=ON \
+    -DCMAKE_BUILD_TYPE=Release
 
+cmake --build build
+
+echo "BUILDING glTF-IBL-Sampler"
+rm -rf "$ROOT/thirdparty/glTF-IBL-Sampler/build"
+cd "$ROOT/thirdparty/glTF-IBL-Sampler"
+
+cmake . -B build
 cmake --build build
 
 echo "BUILDING SLANG"
@@ -48,5 +51,5 @@ cmake --build --preset releaseWithDebugInfo
 
 # yay...
 cd "$ROOT"
-patchelf --set-soname libktx.so thirdparty/KTX-Software/lib/build/libktx.so
+patchelf --set-soname libktx.so thirdparty/KTX-Software/build/Release/libktx.so
 patchelf --set-soname libslang-compiler.so thirdparty/slang/build/slang-2026.3-linux-x86_64/lib/libslang-compiler.so
