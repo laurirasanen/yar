@@ -113,9 +113,9 @@ class RigidBodyComponent : public Component
 
     float m_lerp;
 
-    bool      m_wantLinearVelocity;
-    bool      m_wantAngularVelocity;
-    glm::vec3 m_spawnLinearVelocity;
-    glm::vec3 m_spawnAngularVelocity;
+    bool      m_wantLinearVelocity   = false;
+    bool      m_wantAngularVelocity  = false;
+    glm::vec3 m_spawnLinearVelocity  = glm::zero<glm::vec3>();
+    glm::vec3 m_spawnAngularVelocity = glm::zero<glm::vec3>();
 };
 }; // namespace yar
