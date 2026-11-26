@@ -363,6 +363,7 @@ void VulkanDevice::Submit()
     VkSemaphoreSubmitInfo signalInfo {};
     signalInfo.sType     = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
     signalInfo.semaphore = m_releaseSemaphores[m_swapchainImageIndex];
+    signalInfo.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
 
     VkSubmitInfo2 submitInfo {};
     submitInfo.sType                    = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
