@@ -14,7 +14,7 @@ A somewhat modern renderer written in C++ and Vulkan.
 - ECS
 - Box3D physics
 
-![Example scene](docs/cobble.gif)
+![Example scene](docs/demo.gif)
 
 ![Bloom](docs/bloom.jpg)
 
