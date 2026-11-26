@@ -121,7 +121,7 @@ float3 BRDF_IBL(
     const float2 visLUT = texIBL[1].Sample(lutUV).rg;
     float3 FV = F * visLUT.x + visLUT.y;
 
-    float3 Fr = f0 * D * FV;
+    float3 Fr = D * FV;
 
     return Fd + Fr;
 }
