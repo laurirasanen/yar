@@ -6,8 +6,10 @@
 #include "../public/renderer/irenderer.h"
 #include "../public/resource/mesh.h"
 #include "../public/time_util.h"
+#include "../renderer/pipeline.h"
 #include "../renderer/renderer.h"
-#include "src/renderer/pipeline.h"
+
+#include <algorithm>
 
 namespace yar
 {
@@ -156,9 +158,10 @@ void Scene::CullNodes()
 
 void Scene::BatchNodes()
 {
-    const auto startTime = Time::Now();
+    auto       startTime = Time::Now();
     auto&      stats     = g_renderer->GetRenderStats();
     const auto renderer  = static_pointer_cast<Renderer>(g_renderer);
+    const auto camera    = renderer->GetCamera();
 
     m_batches.clear();
 
@@ -196,6 +199,31 @@ void Scene::BatchNodes()
         nodeIdx++;
     }
 
+    stats.SceneBatchTime = Time::Now() - startTime;
+    startTime            = Time::Now();
+
+    if (camera != nullptr)
+    {
+        const auto         eye = camera->transform.GetPosition();
+        std::vector<float> distances(m_nodes.size());
+
+        for (size_t i = 0; i < m_nodes.size(); i++)
+        {
+            const auto d = m_nodes[i]->GetGlobalTransform().GetPosition() - eye;
+            distances[i] = glm::dot(d, d);
+        }
+
+        const auto byDistance = [&](uint32_t idx) { return distances[idx]; };
+        for (auto& batch : m_batches)
+        {
+            std::ranges::sort(batch.NodeIndices, {}, byDistance);
+        }
+
+        std::ranges::sort(m_batches, {}, [&](const auto& b) {
+            return distances[b.NodeIndices[0]];
+        });
+    }
+
     uint32_t firstNode = 0;
     for (auto& batch : m_batches)
     {
@@ -203,7 +231,7 @@ void Scene::BatchNodes()
         firstNode += batch.Count;
     }
 
-    stats.SceneBatchTime = Time::Now() - startTime;
+    stats.SceneSortTime = Time::Now() - startTime;
 }
 
 void Scene::UpdateDescriptor()
