@@ -295,6 +295,8 @@ void PostProcessPass::TransitionOutput()
         VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
         VK_ACCESS_2_SHADER_READ_BIT
     );
+
+    m_ownOutputLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 }
 
 void PostProcessPass::DestroyOutput()
