@@ -1,4 +1,3 @@
-#include <cstring>
 #define CGLTF_IMPLEMENTATION
 #include "../public/assets/gltf.h"
 
@@ -12,7 +11,8 @@
 #include <glm/vec3.hpp>
 
 #include <cstdint>
-#include <memory>
+#include <cstring>
+#include <numeric>
 
 namespace yar
 {
@@ -72,22 +72,18 @@ bool GLTF::Load(const std::string& path, std::vector<GltfData>& output)
 
             GltfData parsedData;
 
-            if (!ReadIndices(primitive, parsedData))
+            if (!ReadVertices(primitive, parsedData))
             {
-                LOG_ERROR("Failed to read gltf indices: {}", cpath);
+                LOG_ERROR("Failed to read gltf vertices: {}", cpath);
                 cgltf_free(data);
                 return false;
             }
 
-            if (parsedData.indices.size() <= 0)
-            {
-                LOG_WARN("gltf has a primitive with no indices: {}", cpath);
-                continue;
-            }
+            uint32_t vertexCount = static_cast<uint32_t>(parsedData.positions.size() / 3);
 
-            if (!ReadVertices(primitive, parsedData))
+            if (!ReadIndices(primitive, vertexCount, parsedData))
             {
-                LOG_ERROR("Failed to read gltf vertices: {}", cpath);
+                LOG_ERROR("Failed to read gltf indices: {}", cpath);
                 cgltf_free(data);
                 return false;
             }
@@ -122,21 +118,56 @@ bool GLTF::Load(const std::string& path, std::vector<GltfData>& output)
     return true;
 }
 
-bool GLTF::ReadIndices(const cgltf_primitive& primitive, GltfData& data)
+bool GLTF::ReadIndices(const cgltf_primitive& primitive, uint32_t vertexCount, GltfData& data)
 {
-    const auto indexCount =
-        cgltf_accessor_unpack_indices(primitive.indices, nullptr, sizeof(uint32_t), 0);
+    // gltf allows non-indexed triangle lists...
+    if (primitive.indices == nullptr)
+    {
+        data.indices.resize(vertexCount);
+        std::iota(data.indices.begin(), data.indices.end(), 0u);
+    }
+    else
+    {
+        const auto indexCount =
+            cgltf_accessor_unpack_indices(primitive.indices, nullptr, sizeof(uint32_t), 0);
 
-    data.indices.resize(indexCount);
+        data.indices.resize(indexCount);
 
-    auto readCount = cgltf_accessor_unpack_indices(
-        primitive.indices,
-        data.indices.data(),
-        sizeof(uint32_t),
-        indexCount
-    );
+        auto readCount = cgltf_accessor_unpack_indices(
+            primitive.indices,
+            data.indices.data(),
+            sizeof(uint32_t),
+            indexCount
+        );
 
-    return readCount == indexCount;
+        if (readCount != indexCount)
+        {
+            return false;
+        }
+    }
+
+    if (data.indices.size() == 0)
+    {
+        LOG_ERROR("gltf has a primitive with no indices");
+        return false;
+    }
+
+    if (data.indices.size() % 3 != 0)
+    {
+        LOG_ERROR("Index count not multiple of 3 ({})", data.indices.size());
+        return false;
+    }
+
+    for (const auto index : data.indices)
+    {
+        if (index >= vertexCount)
+        {
+            LOG_ERROR("Index out of range ({} >= {})", index, vertexCount);
+            return false;
+        }
+    }
+
+    return true;
 }
 
 bool GLTF::ReadVertices(const cgltf_primitive& primitive, GltfData& data)
@@ -185,6 +216,11 @@ bool GLTF::ReadVertices(const cgltf_primitive& primitive, GltfData& data)
     if (data.positions.size() <= 0)
     {
         LOG_ERROR("mesh has no vertex positions");
+        return false;
+    }
+    if (data.positions.size() > UINT32_MAX)
+    {
+        LOG_ERROR("mesh vertex positions exceed uint32 range ({})", data.positions.size());
         return false;
     }
     if (data.normals.size() <= 0)

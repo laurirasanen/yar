@@ -48,7 +48,7 @@ class GLTF
     static bool Load(const std::string& path, std::vector<GltfData>& data);
 
   private:
-    static bool ReadIndices(const cgltf_primitive& primitive, GltfData& data);
+    static bool ReadIndices(const cgltf_primitive& primitive, uint32_t vertexCount, GltfData& data);
 
     static bool ReadVertices(const cgltf_primitive& primitive, GltfData& data);
     static bool ReadFloats(cgltf_accessor* accessor, std::vector<float>& floats);
