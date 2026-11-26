@@ -89,6 +89,7 @@ void UI::DebugWindow()
             g_renderer->GetPresentMode(),
             g_renderer->GetSwapchainImageCount()
         );
+        ImGui::Text("MSAA: %ux", g_renderer->GetMsaaSamples());
         ImGui::Text("AntiLag: %s", Time::Pretty(Time::AntiLag).c_str());
         ImGui::Text(
             "Slop: %s",

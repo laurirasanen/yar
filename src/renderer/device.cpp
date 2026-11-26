@@ -143,6 +143,17 @@ void VulkanDevice::Begin()
 
     TransitionImageLayout(
         m_vkCommandBuffers[m_currentFrame],
+        m_msaaColorAttachment.Image,
+        VK_IMAGE_LAYOUT_UNDEFINED,
+        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+        VK_ACCESS_2_NONE,
+        VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT
+    );
+
+    TransitionImageLayout(
+        m_vkCommandBuffers[m_currentFrame],
         m_colorAttachment.Image,
         VK_IMAGE_LAYOUT_UNDEFINED,
         VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -159,19 +170,21 @@ void VulkanDevice::Begin()
     clearDepth.depthStencil = {1.0f, 0};
 
     VkRenderingAttachmentInfo colorAttachment {};
-    colorAttachment.sType       = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    colorAttachment.clearValue  = clearColor;
-    colorAttachment.loadOp      = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    colorAttachment.storeOp     = VK_ATTACHMENT_STORE_OP_STORE;
-    colorAttachment.imageView   = m_colorAttachment.ImageView;
-    colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    colorAttachment.resolveMode = VK_RESOLVE_MODE_NONE;
+    colorAttachment.sType              = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    colorAttachment.clearValue         = clearColor;
+    colorAttachment.loadOp             = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    colorAttachment.storeOp            = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    colorAttachment.imageView          = m_msaaColorAttachment.ImageView;
+    colorAttachment.imageLayout        = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    colorAttachment.resolveMode        = VK_RESOLVE_MODE_AVERAGE_BIT;
+    colorAttachment.resolveImageView   = m_colorAttachment.ImageView;
+    colorAttachment.resolveImageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
     VkRenderingAttachmentInfo depthAttachment {};
     depthAttachment.sType       = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
     depthAttachment.clearValue  = clearDepth;
     depthAttachment.loadOp      = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    depthAttachment.storeOp     = VK_ATTACHMENT_STORE_OP_STORE;
+    depthAttachment.storeOp     = VK_ATTACHMENT_STORE_OP_DONT_CARE;
     depthAttachment.imageView   = m_depthAttachment.ImageView;
     depthAttachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
     depthAttachment.resolveMode = VK_RESOLVE_MODE_NONE;
@@ -541,8 +554,10 @@ void VulkanDevice::DestroySwapchain()
 
     vkDestroySampler(m_vkDevice, m_colorAttachment.Sampler, nullptr);
     vkDestroySampler(m_vkDevice, m_depthAttachment.Sampler, nullptr);
+    vkDestroyImageView(m_vkDevice, m_msaaColorAttachment.ImageView, nullptr);
     vkDestroyImageView(m_vkDevice, m_colorAttachment.ImageView, nullptr);
     vkDestroyImageView(m_vkDevice, m_depthAttachment.ImageView, nullptr);
+    vmaDestroyImage(g_vma, m_msaaColorAttachment.Image, m_msaaColorAttachment.Allocation);
     vmaDestroyImage(g_vma, m_colorAttachment.Image, m_colorAttachment.Allocation);
     vmaDestroyImage(g_vma, m_depthAttachment.Image, m_depthAttachment.Allocation);
 }
@@ -854,6 +869,38 @@ void VulkanDevice::CreateSwapchain()
     m_vkSwapchainImageFormat = surfaceFormat.format;
     m_vkSwapchainExtent      = extent;
 
+    const auto& limits = m_vkPhysicalDeviceProperties.limits;
+    const auto  msaaSupported =
+        limits.framebufferColorSampleCounts & limits.framebufferDepthSampleCounts;
+    m_msaaSamples = VK_SAMPLE_COUNT_1_BIT;
+    for (auto s : {VK_SAMPLE_COUNT_4_BIT, VK_SAMPLE_COUNT_2_BIT})
+    {
+        if (msaaSupported & s)
+        {
+            m_msaaSamples = s;
+            break;
+        }
+    }
+
+    CreateImage(
+        &m_msaaColorAttachment.Image,
+        &m_msaaColorAttachment.Allocation,
+        VK_IMAGE_TYPE_2D,
+        GetColorFormat(),
+        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT,
+        extent.width,
+        extent.height,
+        m_msaaSamples
+    );
+    m_instance.SetDebugName(
+        m_vkDevice,
+        VK_OBJECT_TYPE_IMAGE,
+        (uint64_t)m_msaaColorAttachment.Image,
+        "offscreen msaa color"
+    );
+    m_msaaColorAttachment.Width  = extent.width;
+    m_msaaColorAttachment.Height = extent.height;
+
     CreateImage(
         &m_colorAttachment.Image,
         &m_colorAttachment.Allocation,
@@ -861,7 +908,8 @@ void VulkanDevice::CreateSwapchain()
         GetColorFormat(),
         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
         extent.width,
-        extent.height
+        extent.height,
+        VK_SAMPLE_COUNT_1_BIT
     );
     m_instance.SetDebugName(
         m_vkDevice,
@@ -879,7 +927,8 @@ void VulkanDevice::CreateSwapchain()
         GetDepthFormat(),
         VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
         extent.width,
-        extent.height
+        extent.height,
+        m_msaaSamples
     );
     m_instance.SetDebugName(
         m_vkDevice,
@@ -915,6 +964,21 @@ void VulkanDevice::CreateSwapchain()
             "Failed to create acquire semaphore"
         );
     }
+
+    CreateImageView(
+        m_vkDevice,
+        m_msaaColorAttachment.Image,
+        &m_msaaColorAttachment.ImageView,
+        VK_IMAGE_VIEW_TYPE_2D,
+        GetColorFormat(),
+        VK_IMAGE_ASPECT_COLOR_BIT
+    );
+    m_instance.SetDebugName(
+        m_vkDevice,
+        VK_OBJECT_TYPE_IMAGE_VIEW,
+        (uint64_t)m_msaaColorAttachment.ImageView,
+        "offscreen msaa color view"
+    );
 
     CreateImageView(
         m_vkDevice,

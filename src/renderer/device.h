@@ -5,6 +5,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include "../public/geometry.h"
+#include "common.h"
 #include "instance.h"
 #include "post_process.h"
 #include "vma.h"
@@ -143,6 +144,11 @@ class VulkanDevice
         return m_swapchainImageCount;
     }
 
+    VkSampleCountFlagBits GetMsaaSamples() const
+    {
+        return m_msaaSamples;
+    }
+
   private:
     void SetupPostprocessing();
     void DestroyPostprocessing();
@@ -197,6 +203,9 @@ class VulkanDevice
 
     RenderAttachment m_colorAttachment;
     RenderAttachment m_depthAttachment;
+
+    RenderAttachment      m_msaaColorAttachment;
+    VkSampleCountFlagBits m_msaaSamples = VK_SAMPLE_COUNT_1_BIT;
 
     VkCommandPool                m_vkCommandPool;
     std::vector<VkCommandBuffer> m_vkCommandBuffers;

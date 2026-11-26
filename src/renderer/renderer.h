@@ -76,6 +76,11 @@ class Renderer : public IRenderer
 
     void WaitForIdle() override;
 
+    uint32_t GetMsaaSamples() override
+    {
+        return m_device.GetMsaaSamples();
+    }
+
     void* GetCommandBuffer()
     {
         return GetVkCommandBuffer();
@@ -277,7 +282,8 @@ class Renderer : public IRenderer
                 m_device.GetColorFormat(),
                 m_device.GetDepthFormat(),
                 mat->CullingEnabled(),
-                mat->DepthEnabled()
+                mat->DepthEnabled(),
+                m_device.GetMsaaSamples()
             );
         }
         return pipe;

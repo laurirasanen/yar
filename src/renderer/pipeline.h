@@ -24,7 +24,8 @@ class VulkanPipeline
         VkFormat                                  colorFormat,
         VkFormat                                  depthFormat,
         bool                                      enableCulling = true,
-        bool                                      enableDepth   = true
+        bool                                      enableDepth   = true,
+        VkSampleCountFlagBits                     samples       = VK_SAMPLE_COUNT_1_BIT
     ) :
         m_device(device),
         m_shader(shader)
@@ -85,7 +86,7 @@ class VulkanPipeline
         VkPipelineMultisampleStateCreateInfo multisampleState {};
         multisampleState.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
         multisampleState.sampleShadingEnable  = VK_FALSE;
-        multisampleState.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+        multisampleState.rasterizationSamples = samples;
 
         VkPipelineColorBlendAttachmentState colorBlendAttachment {};
         colorBlendAttachment.blendEnable    = VK_TRUE;
