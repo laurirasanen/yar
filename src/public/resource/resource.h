@@ -6,6 +6,7 @@
 #include <memory>
 #include <mutex>
 #include <queue>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <typeindex>
@@ -264,9 +265,14 @@ class ResourceManager
         auto  it            = typeResources.find(resourceId);
         if (it != typeResources.end())
         {
+            if (it->second.refCount == 0)
+            {
+                throw std::runtime_error("Tried to release a resource with no refs");
+            }
+
             it->second.refCount--;
 
-            if (it->second.refCount <= 0)
+            if (it->second.refCount == 0)
             {
                 it->second.resource->Unload();
                 typeResources.erase(it);
