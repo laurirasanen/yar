@@ -130,8 +130,15 @@ class Resource
     }
 
   protected:
-    virtual bool DoLoad()   = 0;
-    virtual bool DoUnload() = 0;
+    virtual bool DoLoad()
+    {
+        return true;
+    }
+
+    virtual bool DoUnload()
+    {
+        return true;
+    }
 
   private:
     const std::string m_resourceId = "";
