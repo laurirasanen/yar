@@ -112,6 +112,16 @@ Buffer::Buffer(
         &m_vmaAllocation,
         &m_vmaAllocationInfo
     );
+    vmaSetAllocationName(
+        g_vma,
+        m_vmaAllocation,
+        std::format(
+            "buffer type {}, loc {}",
+            static_cast<int>(m_bufferType),
+            static_cast<int>(m_bufferLocation)
+        )
+            .c_str()
+    );
 
     if (m_bufferType == ShaderDataBuffer && m_bufferLocation == SecretThirdOption)
     {
