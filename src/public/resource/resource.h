@@ -164,13 +164,17 @@ class ResourceManager
     {
         static_assert(std::is_base_of<Resource, T>::value, "T must derive from Resource");
 
-        if (!resource.IsValid())
+        if (!resource.IsInitialized())
         {
             return;
         }
 
         auto& typeResources = m_resources[std::type_index(typeid(T))];
-        typeResources[resource.GetId()].refCount++;
+        auto  it            = typeResources.find(resource.GetId());
+        if (it != typeResources.end())
+        {
+            it->second.refCount++;
+        }
     }
 
     template<typename T>
