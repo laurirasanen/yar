@@ -70,7 +70,7 @@ int YAR_Init(int argc, char** argv)
 
 int YAR_Run(std::shared_ptr<IApplication> app)
 {
-    auto code = g_engine->Run(app);
+    auto code = g_engine->Run(std::move(app));
     g_engine.reset();
     return code;
 }

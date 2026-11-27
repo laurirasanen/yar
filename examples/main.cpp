@@ -210,7 +210,5 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    auto app = std::make_shared<ExampleApp>();
-
-    return YAR_Run(app);
+    return YAR_Run(std::make_shared<ExampleApp>());
 }

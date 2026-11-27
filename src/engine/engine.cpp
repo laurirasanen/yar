@@ -90,7 +90,7 @@ int Engine::Run(std::shared_ptr<IApplication> app)
     Time::UpdateTickDelta();
     Time::UpdateFrameDelta();
 
-    m_app      = app;
+    m_app      = std::move(app);
     auto start = m_app->Start();
     if (start != 0)
     {
