@@ -121,6 +121,12 @@ class Resource
         m_loaded = false;
     }
 
+    void Reload()
+    {
+        Unload();
+        Load();
+    }
+
   protected:
     virtual bool DoLoad()   = 0;
     virtual bool DoUnload() = 0;
@@ -226,6 +232,27 @@ class ResourceManager
         }
 
         return nullptr;
+    }
+
+    template<typename T>
+    std::vector<T*> GetAll()
+    {
+        static_assert(std::is_base_of<Resource, T>::value, "T must derive from Resource");
+
+        auto&           typeResources = m_resources[std::type_index(typeid(T))];
+        std::vector<T*> all {};
+        all.reserve(typeResources.size());
+
+        for (const auto& tr : typeResources)
+        {
+            auto handle = static_cast<T*>(tr.second.resource.get());
+            if (handle != nullptr)
+            {
+                all.push_back(handle);
+            }
+        }
+
+        return all;
     }
 
     template<typename T>

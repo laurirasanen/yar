@@ -156,6 +156,7 @@ engine_src = files([
 
   'src/engine/engine.cpp',
   'src/engine/entry.cpp',
+  'src/engine/hot_reload.cpp',
   'src/engine/physics.cpp',
   'src/engine/time.cpp',
 

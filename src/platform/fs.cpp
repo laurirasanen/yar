@@ -74,7 +74,7 @@ std::vector<std::filesystem::path> fs_iter(const char* path, const char* ext, bo
         }
         else if (recursive && entry.is_directory())
         {
-            //filepaths.append_range(fs_iter(entry.path().c_str(), ext, true));
+            // filepaths.append_range(fs_iter(entry.path().c_str(), ext, true));
             for (const auto& p : fs_iter(entry.path().c_str(), ext, true))
             {
                 filepaths.push_back(p);
@@ -142,4 +142,32 @@ std::filesystem::path fs_append(const std::filesystem::path path, const char* ap
     newPath.append(append);
     return newPath;
 }
+
+FileInfo fs_info(const char* path)
+{
+    std::filesystem::path p(path);
+    fs_info(p);
+}
+
+FileInfo fs_info(const std::filesystem::path path)
+{
+    FileInfo info {};
+
+    auto p = fs_relative_path(path);
+
+    if (!std::filesystem::exists(p))
+    {
+        return info;
+    }
+
+    info.exists = true;
+    if (!std::filesystem::is_directory(path))
+    {
+        info.size = std::filesystem::file_size(p);
+    }
+    info.editTime = std::filesystem::last_write_time(p);
+
+    return info;
+}
+
 } // namespace yar

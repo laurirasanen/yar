@@ -21,6 +21,11 @@ class Engine : public IEngine
     Engine();
     ~Engine();
 
+    Engine(const Engine&)            = delete;
+    Engine(Engine&&)                 = delete;
+    Engine& operator=(const Engine&) = delete;
+    Engine& operator=(Engine&&)      = delete;
+
     int Run(std::shared_ptr<IApplication> app) override;
 
     WindowInput GetFrameInput() override

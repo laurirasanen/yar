@@ -9,6 +9,71 @@ namespace yar
 {
 ShaderCompiler::ShaderCompiler()
 {
+    CompileShaders();
+}
+
+ShaderCompiler::~ShaderCompiler()
+{
+    slang_shutdown();
+}
+
+void ShaderCompiler::CompileShaders()
+{
+    CreateSession();
+
+    m_modules.clear();
+
+    auto filepaths = fs_iter("assets/shaders", ".slang", true);
+    for (const auto& path : filepaths)
+    {
+        const std::string source = fs_read_text(path.c_str());
+        if (!LoadModule(path.filename(), path.string(), source))
+        {
+            // TODO: don't crash from failed compiles when hot-reloading...
+            // skip drawing the objects without a valid shader, or something
+            throw std::runtime_error(std::format("Failed to load shader module {}", path.string()));
+        }
+    }
+
+    QueryEntries();
+    Compose();
+    Link();
+    Compile();
+}
+
+const void* ShaderCompiler::GetSpirv(std::string moduleName, std::string entryName, size_t& size)
+{
+    for (const auto& mod : m_modules)
+    {
+        if (mod.name != moduleName)
+        {
+            continue;
+        }
+
+        for (const auto& program : mod.programs)
+        {
+            if (program.name != entryName)
+            {
+                continue;
+            }
+
+            if (!program.spirv)
+            {
+                LOG_ERROR("Found {} {} but no spirv", moduleName, entryName);
+                return nullptr;
+            }
+
+            size = program.spirv->getBufferSize();
+            return program.spirv->getBufferPointer();
+        }
+    }
+
+    LOG_DEBUG("Program {} {} not found", moduleName, entryName);
+    return nullptr;
+}
+
+void ShaderCompiler::CreateSession()
+{
     createGlobalSession(m_globalSession.writeRef());
 
     slang::TargetDesc targetDesc = {};
@@ -68,56 +133,6 @@ ShaderCompiler::ShaderCompiler()
     sessionDesc.compilerOptionEntryCount = options.size();
 
     m_globalSession->createSession(sessionDesc, m_session.writeRef());
-
-    auto filepaths = fs_iter("assets/shaders", ".slang", true);
-    for (const auto& path : filepaths)
-    {
-        const std::string source = fs_read_text(path.c_str());
-        if (!LoadModule(path.filename(), path.string(), source))
-        {
-            throw std::runtime_error(std::format("Failed to load shader module {}", path.string()));
-        }
-    }
-
-    QueryEntries();
-    Compose();
-    Link();
-    Compile();
-}
-
-ShaderCompiler::~ShaderCompiler()
-{
-}
-
-const void* ShaderCompiler::GetSpirv(std::string moduleName, std::string entryName, size_t& size)
-{
-    for (const auto& mod : m_modules)
-    {
-        if (mod.name != moduleName)
-        {
-            continue;
-        }
-
-        for (const auto& program : mod.programs)
-        {
-            if (program.name != entryName)
-            {
-                continue;
-            }
-
-            if (!program.spirv)
-            {
-                LOG_ERROR("Found {} {} but no spirv", moduleName, entryName);
-                return nullptr;
-            }
-
-            size = program.spirv->getBufferSize();
-            return program.spirv->getBufferPointer();
-        }
-    }
-
-    LOG_DEBUG("Program {} {} not found", moduleName, entryName);
-    return nullptr;
 }
 
 bool ShaderCompiler::LoadModule(

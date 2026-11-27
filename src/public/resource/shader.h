@@ -2,6 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include "../log.h"
 #include "../shader/compiler.h"
 #include "../util.h"
 #include "resource.h"
@@ -79,11 +80,16 @@ class Shader : public Resource
                 FillShaderStageCreateInfo(&m_moduleInfo[entryNames[i]], stages[i]);
         }
 
+        LOG_DEBUG("Loaded shader {} ({})", m_name, static_cast<void*>(this));
+
         return true;
     }
 
     bool DoUnload() override
     {
+        m_moduleInfo.clear();
+        m_stageInfo.clear();
+        LOG_DEBUG("UnLoaded shader {} ({})", m_name, static_cast<void*>(this));
         return true;
     }
 

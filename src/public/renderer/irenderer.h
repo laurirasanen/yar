@@ -138,6 +138,8 @@ class IRenderer
 
     virtual uint32_t GetSwapchainImageCount() = 0;
 
+    virtual void ReloadShaders() = 0;
+
   protected:
     RenderStats m_renderStats;
 

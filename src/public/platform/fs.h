@@ -1,11 +1,19 @@
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <vector>
 
 namespace yar
 {
+struct FileInfo
+{
+    bool                            exists;
+    uintmax_t                       size;
+    std::filesystem::file_time_type editTime;
+};
+
 bool fs_exists(const char* path);
 bool fs_exists(const std::filesystem::path path);
 
@@ -22,4 +30,7 @@ std::filesystem::path fs_relative_path(const char* path);
 std::filesystem::path fs_relative_path(const std::filesystem::path path);
 
 std::filesystem::path fs_append(const std::filesystem::path path, const char* append);
+
+FileInfo fs_info(const char* path);
+FileInfo fs_info(const std::filesystem::path path);
 } // namespace yar

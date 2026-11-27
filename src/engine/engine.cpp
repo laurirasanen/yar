@@ -13,6 +13,7 @@
 #include "../window/window.h"
 #include "../world/world.h"
 #include "engine.h"
+#include "hot_reload.h"
 
 namespace yar
 {
@@ -96,6 +97,8 @@ int Engine::Run(std::shared_ptr<IApplication> app)
         return start;
     }
 
+    auto hotReload = HotReload();
+
     while (true)
     {
         std::this_thread::yield();
@@ -111,6 +114,7 @@ int Engine::Run(std::shared_ptr<IApplication> app)
 
         if (Time::TimeForEngineFrame())
         {
+            hotReload.Poll();
             if (!Frame())
             {
                 LOG_INFO("Engine::Frame exit");

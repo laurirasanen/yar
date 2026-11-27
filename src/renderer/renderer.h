@@ -289,6 +289,13 @@ class Renderer : public IRenderer
         return pipe;
     }
 
+    void ReloadShaders() override
+    {
+        vkDeviceWaitIdle(m_device.GetVkDevice());
+        m_pipelines.clear();
+        m_device.ResetPipelines();
+    }
+
   private:
     VulkanInstance m_instance;
     VulkanDevice   m_device;

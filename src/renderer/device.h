@@ -154,6 +154,11 @@ class VulkanDevice
         return m_supportsBC;
     }
 
+    void ResetPipelines()
+    {
+        DestroyPostprocessing();
+    }
+
   private:
     void SetupPostprocessing();
     void DestroyPostprocessing();

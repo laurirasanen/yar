@@ -42,9 +42,12 @@ class ShaderCompiler
     ShaderCompiler& operator=(const ShaderCompiler&) = delete;
     ShaderCompiler& operator=(ShaderCompiler&&)      = delete;
 
+    void CompileShaders();
+
     const void* GetSpirv(std::string name, std::string entryName, size_t& size);
 
   private:
+    void CreateSession();
     bool LoadModule(
         const std::string      name,
         const std::string_view path,
@@ -57,8 +60,8 @@ class ShaderCompiler
 
     void PrintDiagnostics(Slang::ComPtr<slang::IBlob> diagnostics);
 
-    Slang::ComPtr<slang::IGlobalSession> m_globalSession;
-    Slang::ComPtr<slang::ISession>       m_session;
+    Slang::ComPtr<slang::IGlobalSession> m_globalSession = nullptr;
+    Slang::ComPtr<slang::ISession>       m_session       = nullptr;
     std::vector<ShaderModule>            m_modules;
 };
 
