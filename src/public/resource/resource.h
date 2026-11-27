@@ -284,7 +284,7 @@ class ResourceManager
     {
         static_assert(std::is_base_of<Resource, T>::value, "T must derive from Resource");
 
-        T* resource = nullptr;
+        std::unique_ptr<Resource> resource = nullptr;
 
         {
             std::unique_lock lock {m_mutex};
@@ -302,7 +302,7 @@ class ResourceManager
 
                 if (it->second.refCount == 0)
                 {
-                    resource = static_cast<T*>(it->second.resource.get());
+                    resource = std::move(it->second.resource);
                     typeResources.erase(it);
                 }
             }
