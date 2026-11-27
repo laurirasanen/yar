@@ -21,6 +21,7 @@ class HotReload
     void CheckSourceAssetEdits();
 
     std::filesystem::file_time_type GetShaderEditTime();
+    std::filesystem::file_time_type GetScenesEditTime();
 
     void CheckFiles();
 
@@ -29,5 +30,6 @@ class HotReload
     double m_lastPoll;
 
     std::filesystem::file_time_type m_shaderEditTime;
+    std::filesystem::file_time_type m_scenesEditTime;
 };
 }; // namespace yar

@@ -12,6 +12,7 @@ namespace yar
 HotReload::HotReload()
 {
     m_shaderEditTime = GetShaderEditTime();
+    m_scenesEditTime = GetScenesEditTime();
     m_lastPoll       = Time::Now();
 }
 
@@ -33,13 +34,13 @@ void HotReload::Poll()
 void HotReload::CheckSourceAssetEdits()
 {
     // Are we running a dev build with source assets one dir above?
-    const auto sourceAssets = fs_relative_path("../assets/shaders");
+    const auto sourceAssets = fs_relative_path("../assets");
     if (!fs_exists(sourceAssets))
     {
         return;
     }
 
-    const auto buildAssets = fs_relative_path("assets/shaders");
+    const auto buildAssets = fs_relative_path("assets");
     if (!fs_exists(buildAssets))
     {
         return;
@@ -68,13 +69,25 @@ std::filesystem::file_time_type HotReload::GetShaderEditTime()
     return info.editTime;
 }
 
+std::filesystem::file_time_type HotReload::GetScenesEditTime()
+{
+    const auto path = fs_relative_path("assets/scenes");
+    if (!fs_exists(path))
+    {
+        return {};
+    }
+
+    const auto info = fs_info(path);
+    return info.editTime;
+}
+
 void HotReload::CheckFiles()
 {
-    const auto editTime = GetShaderEditTime();
-    if (editTime > m_shaderEditTime)
+    const auto shaderEditTime = GetShaderEditTime();
+    if (shaderEditTime > m_shaderEditTime)
     {
         LOG_DEBUG("Shaders modified, reloading");
-        m_shaderEditTime = editTime;
+        m_shaderEditTime = shaderEditTime;
         g_shaderCompiler->CompileShaders();
 
         auto shaders = g_resources->GetAll<Shader>();
@@ -92,6 +105,19 @@ void HotReload::CheckFiles()
         }
 
         g_renderer->ReloadShaders();
+    }
+
+    const auto scenesEditTime = GetScenesEditTime();
+    if (scenesEditTime > m_scenesEditTime)
+    {
+        LOG_DEBUG("Scenes modified, reloading");
+        m_scenesEditTime = scenesEditTime;
+
+        auto meshes = g_resources->GetAll<Mesh>();
+        for (auto m : meshes)
+        {
+            m->Reload();
+        }
     }
 }
 }; // namespace yar
