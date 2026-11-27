@@ -12,6 +12,32 @@ struct FileInfo
     bool                            exists;
     uintmax_t                       size;
     std::filesystem::file_time_type editTime;
+
+    friend FileInfo operator+(const FileInfo& lhs, const FileInfo& rhs)
+    {
+        if (!lhs.exists || !rhs.exists)
+        {
+            throw std::runtime_error("Tried to combine FileInfo that doesn't exist");
+        }
+
+        FileInfo info;
+        info.exists   = true;
+        info.size     = lhs.size + rhs.size;
+        info.editTime = std::max(lhs.editTime, rhs.editTime);
+        return info;
+    }
+
+    friend FileInfo& operator+=(FileInfo& lhs, const FileInfo& rhs)
+    {
+        if (!lhs.exists || !rhs.exists)
+        {
+            throw std::runtime_error("Tried to combine FileInfo that doesn't exist");
+        }
+
+        lhs.size += rhs.size;
+        lhs.editTime = std::max(lhs.editTime, rhs.editTime);
+        return lhs;
+    }
 };
 
 bool fs_exists(const char* path);

@@ -167,6 +167,14 @@ FileInfo fs_info(const std::filesystem::path path)
     }
     info.editTime = std::filesystem::last_write_time(p);
 
+    if (std::filesystem::is_directory(path))
+    {
+        for (const auto& entry : std::filesystem::directory_iterator(path))
+        {
+            info += fs_info(entry);
+        }
+    }
+
     return info;
 }
 
