@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <chrono>
 
 namespace yar
@@ -51,10 +52,10 @@ class Time
 
     static std::string Pretty(double seconds);
 
-    static inline double DeltaFrame;
-    static inline double DeltaTick;
-    static inline double DeltaTickWall;
-    static inline double DeltaRender;
+    static inline std::atomic<double> DeltaFrame;
+    static inline std::atomic<double> DeltaTick;
+    static inline std::atomic<double> DeltaTickWall;
+    static inline std::atomic<double> DeltaRender;
 
     static inline double AntiLag = 0.0;
 
