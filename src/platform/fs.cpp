@@ -146,7 +146,7 @@ std::filesystem::path fs_append(const std::filesystem::path path, const char* ap
 FileInfo fs_info(const char* path)
 {
     std::filesystem::path p(path);
-    fs_info(p);
+    return fs_info(p);
 }
 
 FileInfo fs_info(const std::filesystem::path path)
@@ -170,4 +170,42 @@ FileInfo fs_info(const std::filesystem::path path)
     return info;
 }
 
+void fs_copy(const char* src, const char* dest)
+{
+    std::filesystem::path s(src);
+    std::filesystem::path d(dest);
+    fs_copy(s, d);
+}
+
+void fs_copy(const std::filesystem::path src, const std::filesystem::path dest)
+{
+    auto s = fs_relative_path(src);
+    auto d = fs_relative_path(dest);
+
+    if (!std::filesystem::exists(s))
+    {
+        return;
+    }
+
+    const auto options =
+        std::filesystem::copy_options::recursive | std::filesystem::copy_options::update_existing;
+    std::filesystem::copy(s, d, options);
+}
+
+void fs_remove(const char* path)
+{
+    fs_remove(std::filesystem::path(path));
+}
+
+void fs_remove(const std::filesystem::path path)
+{
+    auto p = fs_relative_path(path);
+
+    if (!std::filesystem::exists(p))
+    {
+        return;
+    }
+
+    std::filesystem::remove_all(p);
+}
 } // namespace yar

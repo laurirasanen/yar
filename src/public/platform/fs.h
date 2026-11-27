@@ -33,4 +33,10 @@ std::filesystem::path fs_append(const std::filesystem::path path, const char* ap
 
 FileInfo fs_info(const char* path);
 FileInfo fs_info(const std::filesystem::path path);
+
+void fs_copy(const char* src, const char* dest);
+void fs_copy(const std::filesystem::path src, const std::filesystem::path dest);
+
+void fs_remove(const char* path);
+void fs_remove(const std::filesystem::path path);
 } // namespace yar

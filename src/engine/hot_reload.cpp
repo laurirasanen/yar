@@ -25,7 +25,34 @@ void HotReload::Poll()
     if (now > m_lastPoll + PollInterval)
     {
         m_lastPoll = now;
+        CheckSourceAssetEdits();
         CheckFiles();
+    }
+}
+
+void HotReload::CheckSourceAssetEdits()
+{
+    // Are we running a dev build with source assets one dir above?
+    const auto sourceAssets = fs_relative_path("../assets/shaders");
+    if (!fs_exists(sourceAssets))
+    {
+        return;
+    }
+
+    const auto buildAssets = fs_relative_path("assets/shaders");
+    if (!fs_exists(buildAssets))
+    {
+        return;
+    }
+
+    const auto sourceInfo = fs_info(sourceAssets);
+    const auto buildInfo  = fs_info(buildAssets);
+
+    if (sourceInfo.editTime > buildInfo.editTime)
+    {
+        LOG_DEBUG("Source assets modified, overwriting build");
+        fs_remove(buildAssets);
+        fs_copy(sourceAssets, buildAssets);
     }
 }
 

@@ -18,6 +18,8 @@ class HotReload
     void Poll();
 
   private:
+    void CheckSourceAssetEdits();
+
     std::filesystem::file_time_type GetShaderEditTime();
 
     void CheckFiles();
