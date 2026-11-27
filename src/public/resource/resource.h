@@ -277,23 +277,33 @@ class ResourceManager
     {
         static_assert(std::is_base_of<Resource, T>::value, "T must derive from Resource");
 
-        std::unique_lock lock {m_mutex};
-        auto&            typeResources = m_resources[std::type_index(typeid(T))];
-        auto             it            = typeResources.find(resourceId);
-        if (it != typeResources.end())
+        T* resource = nullptr;
+
         {
-            if (it->second.refCount == 0)
-            {
-                throw std::runtime_error("Tried to release a resource with no refs");
-            }
+            std::unique_lock lock {m_mutex};
+            auto&            typeResources = m_resources[std::type_index(typeid(T))];
+            auto             it            = typeResources.find(resourceId);
 
-            it->second.refCount--;
-
-            if (it->second.refCount == 0)
+            if (it != typeResources.end())
             {
-                it->second.resource->Unload();
-                typeResources.erase(it);
+                if (it->second.refCount == 0)
+                {
+                    throw std::runtime_error("Tried to release a resource with no refs");
+                }
+
+                it->second.refCount--;
+
+                if (it->second.refCount == 0)
+                {
+                    resource = static_cast<T*>(it->second.resource.get());
+                    typeResources.erase(it);
+                }
             }
+        }
+
+        if (resource != nullptr)
+        {
+            resource->Unload();
         }
     }
 
