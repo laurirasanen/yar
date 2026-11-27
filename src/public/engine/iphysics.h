@@ -98,7 +98,7 @@ class IPhysics
 
     virtual void SetAngularDamping(std::shared_ptr<IPhysicsBody> body, float d) = 0;
 
-    virtual const PhysicsStats& GetStats() const = 0;
+    virtual const PhysicsStats GetStats() const = 0;
 };
 
 extern std::shared_ptr<IPhysics> g_physics;

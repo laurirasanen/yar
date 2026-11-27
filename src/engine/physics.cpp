@@ -108,7 +108,9 @@ void Physics::Step(float deltaTime)
 
     b3World_Step(m_worldId, deltaTime, subStepCount);
 
-    const auto counters      = b3World_GetCounters(m_worldId);
+    const auto counters = b3World_GetCounters(m_worldId);
+
+    std::scoped_lock lock {m_statsMutex};
     m_stats.MemoryBytes      = static_cast<size_t>(counters.byteCount);
     m_stats.Bodies           = static_cast<uint32_t>(counters.bodyCount);
     m_stats.Shapes           = static_cast<uint32_t>(counters.shapeCount);

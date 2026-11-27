@@ -1,5 +1,7 @@
 #pragma once
 
+#include <mutex>
+
 #include "../public/engine/iphysics.h"
 
 #include "box3d/box3d.h"
@@ -111,13 +113,15 @@ class Physics : public IPhysics
 
     void SetAngularDamping(std::shared_ptr<IPhysicsBody> body, float d) override;
 
-    const PhysicsStats& GetStats() const override
+    const PhysicsStats GetStats() const override
     {
+        std::scoped_lock lock {m_statsMutex};
         return m_stats;
     }
 
   private:
-    b3WorldId    m_worldId;
-    PhysicsStats m_stats;
+    b3WorldId          m_worldId;
+    PhysicsStats       m_stats;
+    mutable std::mutex m_statsMutex;
 };
 }; // namespace yar
