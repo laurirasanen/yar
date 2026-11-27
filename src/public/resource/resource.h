@@ -6,6 +6,7 @@
 #include <memory>
 #include <mutex>
 #include <queue>
+#include <shared_mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -169,8 +170,9 @@ class ResourceManager
             return;
         }
 
-        auto& typeResources = m_resources[std::type_index(typeid(T))];
-        auto  it            = typeResources.find(resource.GetId());
+        std::unique_lock lock {m_mutex};
+        auto&            typeResources = m_resources[std::type_index(typeid(T))];
+        auto             it            = typeResources.find(resource.GetId());
         if (it != typeResources.end())
         {
             it->second.refCount++;
@@ -181,7 +183,8 @@ class ResourceManager
     ResourceHandle<T> Copy(const ResourceHandle<T>& resource)
     {
         AddRef(resource);
-        auto& typeResources = m_resources[std::type_index(typeid(T))];
+        std::shared_lock lock {m_mutex};
+        auto&            typeResources = m_resources[std::type_index(typeid(T))];
         return typeResources[resource.GetId()];
     }
 
@@ -190,13 +193,16 @@ class ResourceManager
     {
         static_assert(std::is_base_of<Resource, T>::value, "T must derive from Resource");
 
-        auto& typeResources = m_resources[std::type_index(typeid(T))];
-
-        auto it = typeResources.find(resourceId);
-        if (it != typeResources.end())
         {
-            it->second.refCount++;
-            return ResourceHandle<T>(resourceId);
+            std::unique_lock lock {m_mutex};
+            auto&            typeResources = m_resources[std::type_index(typeid(T))];
+
+            auto it = typeResources.find(resourceId);
+            if (it != typeResources.end())
+            {
+                it->second.refCount++;
+                return ResourceHandle<T>(resourceId);
+            }
         }
 
         auto resource = std::make_unique<T>(resourceId, std::forward<Args>(args)...);
@@ -205,7 +211,11 @@ class ResourceManager
             return ResourceHandle<T>();
         }
 
-        typeResources[resourceId] = {.resource = std::move(resource), .refCount = 1};
+        {
+            std::unique_lock lock {m_mutex};
+            auto&            typeResources = m_resources[std::type_index(typeid(T))];
+            typeResources[resourceId]      = {.resource = std::move(resource), .refCount = 1};
+        }
 
         return ResourceHandle<T>(resourceId);
     }
@@ -228,8 +238,9 @@ class ResourceManager
     {
         static_assert(std::is_base_of<Resource, T>::value, "T must derive from Resource");
 
-        auto& typeResources = m_resources[std::type_index(typeid(T))];
-        auto  it            = typeResources.find(resourceId);
+        std::shared_lock lock {m_mutex};
+        auto&            typeResources = m_resources[std::type_index(typeid(T))];
+        auto             it            = typeResources.find(resourceId);
 
         if (it != typeResources.end())
         {
@@ -244,8 +255,9 @@ class ResourceManager
     {
         static_assert(std::is_base_of<Resource, T>::value, "T must derive from Resource");
 
-        auto&           typeResources = m_resources[std::type_index(typeid(T))];
-        std::vector<T*> all {};
+        std::shared_lock lock {m_mutex};
+        auto&            typeResources = m_resources[std::type_index(typeid(T))];
+        std::vector<T*>  all {};
         all.reserve(typeResources.size());
 
         for (const auto& tr : typeResources)
@@ -265,8 +277,9 @@ class ResourceManager
     {
         static_assert(std::is_base_of<Resource, T>::value, "T must derive from Resource");
 
-        auto& typeResources = m_resources[std::type_index(typeid(T))];
-        auto  it            = typeResources.find(resourceId);
+        std::unique_lock lock {m_mutex};
+        auto&            typeResources = m_resources[std::type_index(typeid(T))];
+        auto             it            = typeResources.find(resourceId);
         if (it != typeResources.end())
         {
             if (it->second.refCount == 0)
@@ -286,6 +299,7 @@ class ResourceManager
 
     void UnloadAll()
     {
+        std::unique_lock lock {m_mutex};
         for (auto& [type, refCounts] : m_resources)
         {
             for (auto& [id, data] : refCounts)
@@ -324,6 +338,7 @@ class ResourceManager
     std::queue<std::function<void()>> m_taskQueue;
     std::mutex                        m_queueMutex;
     std::condition_variable           m_condition;
+    std::shared_mutex                 m_mutex;
 
     struct RefCountedResource
     {
