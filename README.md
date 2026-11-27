@@ -6,7 +6,8 @@ A somewhat modern renderer written in C++ and Vulkan.
 - Vulkan 1.4
 - SDL3
 - Dear ImGui overlay
-- Slang shader compile at runtime (TODO: hot reload)
+- Slang shaders
+- Asset hot-reloading (shaders, models)
 - glTF scenes
 - Frustum culling
 - PBR (ORM workflow)
