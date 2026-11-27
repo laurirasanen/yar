@@ -1,6 +1,29 @@
 #define VMA_IMPLEMENTATION
 #define VMA_VULKAN_VERSION 1004000
 
+#include "../public/log.h"
+
+// This will spam a lot
+/*
+#define VMA_DEBUG_LOG_FORMAT(format, ...)                                      \
+    {                                                                          \
+        const int         sz = std::snprintf(nullptr, 0, format, __VA_ARGS__); \
+        std::vector<char> buf(sz + 1);                                         \
+        std::sprintf(buf.data(), format, __VA_ARGS__);                         \
+        LOG_DEBUG(buf.data());                                                 \
+    }
+*/
+
+#if !NDEBUG
+#define VMA_LEAK_LOG_FORMAT(format, ...)                                       \
+    {                                                                          \
+        const int         sz = std::snprintf(nullptr, 0, format, __VA_ARGS__); \
+        std::vector<char> buf(sz + 1);                                         \
+        std::sprintf(buf.data(), format, __VA_ARGS__);                         \
+        LOG_ERROR(buf.data());                                                 \
+    }
+#endif
+
 #include <vk_mem_alloc.h>
 
 #include "common.h"
