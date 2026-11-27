@@ -2,6 +2,7 @@
 #include "../public/log.h"
 #include "../public/platform/fs.h"
 #include "../public/renderer/irenderer.h"
+#include "../public/resource/mesh.h"
 #include "../public/resource/resource.h"
 #include "../public/shader/compiler.h"
 #include "../public/time_util.h"
@@ -48,14 +49,21 @@ void HotReload::CheckFiles()
         LOG_DEBUG("Shaders modified, reloading");
         m_shaderEditTime = editTime;
         g_shaderCompiler->CompileShaders();
+
         auto shaders = g_resources->GetAll<Shader>();
         for (auto s : shaders)
         {
-            if (s != nullptr)
-            {
-                s->Reload();
-            }
+            s->Reload();
         }
+
+        // Needed in case the shader ResourceHandle was previously invalid,
+        // so there's no Resource to call Reload on, in the loop above.
+        auto meshes = g_resources->GetAll<Mesh>();
+        for (auto m : meshes)
+        {
+            m->LoadShader();
+        }
+
         g_renderer->ReloadShaders();
     }
 }

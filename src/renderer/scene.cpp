@@ -85,6 +85,12 @@ void Scene::Render()
             continue;
         }
 
+        const auto& pipe = renderer->GetPipeline(batch.Mat);
+        if (pipe == nullptr)
+        {
+            continue;
+        }
+
         stats.BatchCount++;
         stats.NodeCount += batch.Count;
 
@@ -93,7 +99,6 @@ void Scene::Render()
             {}
         );
 
-        const auto& pipe = renderer->GetPipeline(batch.Mat);
         if (pipe != prevPipe)
         {
             g_renderer->BindPipeline(pipe->GetVkPipeline(), pipe->GetVkPipelineLayout());
@@ -113,12 +118,15 @@ void Scene::Render()
 
     if (m_sky)
     {
-        renderer->BeginDebugLabel("Sky", {0.5f, 0.75f, 1.0f, 0.8f});
         const auto& pipe = renderer->GetPipeline(m_sky->GetMaterial());
-        g_renderer->BindPipeline(pipe->GetVkPipeline(), pipe->GetVkPipelineLayout());
-        g_renderer->BindDescriptor(pipe->GetVkPipelineLayout());
-        vkCmdDraw(renderer->GetDevice().GetCommandBuffer(), 3, 1, 0, 0);
-        renderer->EndDebugLabel();
+        if (pipe)
+        {
+            renderer->BeginDebugLabel("Sky", {0.5f, 0.75f, 1.0f, 0.8f});
+            g_renderer->BindPipeline(pipe->GetVkPipeline(), pipe->GetVkPipelineLayout());
+            g_renderer->BindDescriptor(pipe->GetVkPipelineLayout());
+            vkCmdDraw(renderer->GetDevice().GetCommandBuffer(), 3, 1, 0, 0);
+            renderer->EndDebugLabel();
+        }
     }
 
     stats.SceneRenderTime = Time::Now() - startTime;
@@ -174,8 +182,9 @@ void Scene::BatchNodes()
 
         for (auto& b : m_batches)
         {
-            const auto samePipeline =
-                renderer->GetPipeline(b.Mat) == renderer->GetPipeline(material);
+            const auto pipe1        = renderer->GetPipeline(b.Mat);
+            const auto pipe2        = renderer->GetPipeline(material);
+            const auto samePipeline = pipe1 != nullptr && pipe1 == pipe2;
             if (b.Mesh == mesh && samePipeline)
             {
                 b.Count++;

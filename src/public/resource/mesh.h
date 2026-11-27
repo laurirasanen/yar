@@ -159,6 +159,19 @@ class Mesh : public Resource
         }
     }
 
+    void LoadShader()
+    {
+        auto shader = g_resources->Load<Shader>("uber.slang");
+        for (auto m : m_subMeshes)
+        {
+            auto mat = m->GetMaterial();
+            if (mat)
+            {
+                mat->SetShader(shader);
+            }
+        }
+    }
+
   protected:
     bool DoLoad() override
     {
@@ -192,8 +205,6 @@ class Mesh : public Resource
 
             auto indexBuffer = g_renderer->GetIndexBuffer(d.indices);
 
-            auto shader = g_resources->Load<Shader>("uber.slang");
-
             std::vector<ResourceHandle<Texture>> textures =
                 {d.textures.albedo, d.textures.orm, d.textures.normal, d.textures.emissive};
             std::vector<float> params = {
@@ -204,7 +215,7 @@ class Mesh : public Resource
                 d.parameters.emissive[1],
                 d.parameters.emissive[2]
             };
-            auto material = std::make_shared<Material>(shader);
+            auto material = std::make_shared<Material>();
             material->SetTextures(textures);
             material->SetParameters(params);
 
@@ -213,6 +224,8 @@ class Mesh : public Resource
             auto sub = std::make_shared<SubMesh>(std::move(vertices), indexBuffer, material, aabb);
             m_subMeshes.push_back(sub);
         }
+
+        LoadShader();
 
         return true;
     }

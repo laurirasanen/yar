@@ -409,6 +409,17 @@ T* ResourceHandle<T>::Get() const
 template<typename T>
 bool ResourceHandle<T>::IsValid() const
 {
-    return m_initialized && g_resources->GetResource<T>(m_resourceId) != nullptr;
+    if (!m_initialized)
+    {
+        return false;
+    }
+
+    auto res = g_resources->GetResource<T>(m_resourceId);
+    if (res == nullptr)
+    {
+        return false;
+    }
+
+    return res->IsLoaded();
 }
 }; // namespace yar

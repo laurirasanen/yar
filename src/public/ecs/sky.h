@@ -59,7 +59,8 @@ class SkyComponent : public Component
         m_specular = g_resources->Load<Texture>(iblSpecularPath, TextureType::TEX_KTX, true);
 
         m_shader   = g_resources->Load<Shader>("sky.slang");
-        m_material = std::make_shared<Material>(m_shader);
+        m_material = std::make_shared<Material>();
+        m_material->SetShader(m_shader);
         m_material->EnableCulling(false);
     }
 

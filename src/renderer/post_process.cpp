@@ -15,7 +15,7 @@ PostProcessPass::~PostProcessPass()
 
 PostProcessPass::PostProcessPass(
     const char*      name,
-    const char*      shader,
+    const char*      shaderName,
     uint32_t         numTextures,
     VkDevice         device,
     VkDescriptorPool descriptorPool,
@@ -69,9 +69,17 @@ PostProcessPass::PostProcessPass(
 
     const std::vector<VkDescriptorSetLayout> layouts = {m_descriptorSetLayout};
 
+    auto shader = g_resources->Load<Shader>(shaderName);
+    if (!shader.IsValid())
+    {
+        m_pipeline = nullptr;
+        LOG_ERROR("Post-process pass {} has no valid shader", name);
+        return;
+    }
+
     m_pipeline = std::make_shared<VulkanPipeline>(
         m_vkDevice,
-        g_resources->Load<Shader>(shader),
+        shader,
         layouts,
         outputColorFormat,
         outputDepthFormat,
@@ -171,6 +179,11 @@ void PostProcessPass::CreateOutput(uint32_t outputWidth, uint32_t outputHeight)
 
 void PostProcessPass::Render(VkCommandBuffer commandBuffer, uint32_t frameIndex)
 {
+    if (m_pipeline == nullptr)
+    {
+        return;
+    }
+
     const auto  renderer = static_pointer_cast<Renderer>(g_renderer);
     const auto& device   = renderer->GetDevice();
 

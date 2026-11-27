@@ -14,13 +14,14 @@ class Material
     {
     }
 
-    Material(ResourceHandle<Shader> shader) : m_shader(shader)
-    {
-    }
-
     const ResourceHandle<Shader> GetShader() const
     {
         return m_shader;
+    }
+
+    void SetShader(ResourceHandle<Shader> shader)
+    {
+        m_shader = shader;
     }
 
     void SetTextures(const std::vector<ResourceHandle<Texture>>& tex)

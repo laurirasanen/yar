@@ -80,8 +80,13 @@ class Shader : public Resource
                 FillShaderStageCreateInfo(&m_moduleInfo[entryNames[i]], stages[i]);
         }
 
-        LOG_DEBUG("Loaded shader {} ({})", m_name, static_cast<void*>(this));
+        if (m_moduleInfo.empty() || m_stageInfo.empty())
+        {
+            LOG_ERROR("Shader {} got no valid programs", m_name);
+            return false;
+        }
 
+        LOG_DEBUG("Loaded shader {} ({})", m_name, static_cast<void*>(this));
         return true;
     }
 
@@ -89,13 +94,13 @@ class Shader : public Resource
     {
         m_moduleInfo.clear();
         m_stageInfo.clear();
-        LOG_DEBUG("UnLoaded shader {} ({})", m_name, static_cast<void*>(this));
+        LOG_DEBUG("Unloaded shader {} ({})", m_name, static_cast<void*>(this));
         return true;
     }
 
   private:
     std::string                                                      m_name;
-    std::unordered_map<std::string, VkShaderModuleCreateInfo>        m_moduleInfo;
-    std::unordered_map<std::string, VkPipelineShaderStageCreateInfo> m_stageInfo;
+    std::unordered_map<std::string, VkShaderModuleCreateInfo>        m_moduleInfo = {};
+    std::unordered_map<std::string, VkPipelineShaderStageCreateInfo> m_stageInfo  = {};
 };
 }; // namespace yar

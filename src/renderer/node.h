@@ -142,7 +142,8 @@ class Node
 
     bool IsRenderable()
     {
-        return GetIndexBuffer() != nullptr && GetVertices() != nullptr;
+        return GetIndexBuffer() != nullptr && GetVertices() != nullptr && GetMaterial() != nullptr
+               && GetMaterial()->GetShader().IsValid();
     }
 
     std::shared_ptr<IBuffer> GetIndexBuffer()

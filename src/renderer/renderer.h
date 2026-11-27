@@ -20,6 +20,7 @@
 #include "instance.h"
 #include "node.h"
 #include "pipeline.h"
+#include "src/public/log.h"
 
 namespace yar
 {
@@ -271,13 +272,19 @@ class Renderer : public IRenderer
 
     std::shared_ptr<VulkanPipeline> GetPipeline(const std::shared_ptr<Material> mat)
     {
-        const auto& id   = mat->GetShader()->GetId();
+        const auto shader = mat->GetShader();
+        if (!shader.IsValid())
+        {
+            return nullptr;
+        }
+
+        const auto& id   = shader->GetId();
         auto&       pipe = m_pipelines[id];
         if (pipe == nullptr)
         {
             pipe = std::make_shared<VulkanPipeline>(
                 m_device.GetVkDevice(),
-                mat->GetShader(),
+                shader,
                 m_descriptorSet->GetLayouts(),
                 m_device.GetColorFormat(),
                 m_device.GetDepthFormat(),

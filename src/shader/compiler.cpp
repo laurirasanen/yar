@@ -29,9 +29,7 @@ void ShaderCompiler::CompileShaders()
         const std::string source = fs_read_text(path.c_str());
         if (!LoadModule(path.filename(), path.string(), source))
         {
-            // TODO: don't crash from failed compiles when hot-reloading...
-            // skip drawing the objects without a valid shader, or something
-            throw std::runtime_error(std::format("Failed to load shader module {}", path.string()));
+            LOG_ERROR("Failed to load shader module {}", path.string());
         }
     }
 
@@ -141,9 +139,9 @@ bool ShaderCompiler::LoadModule(
     const std::string_view source
 )
 {
-    ShaderModule& mod = m_modules.emplace_back();
-    mod.name          = name;
-    mod.slangModule   = m_session->loadModuleFromSourceString(
+    ShaderModule mod = {};
+    mod.name         = name;
+    mod.slangModule  = m_session->loadModuleFromSourceString(
         name.c_str(),
         path.data(),
         source.data(),
@@ -157,6 +155,7 @@ bool ShaderCompiler::LoadModule(
         return false;
     }
 
+    m_modules.push_back(mod);
     LOG_DEBUG("Loaded module {}", name);
     return true;
 }
@@ -269,7 +268,7 @@ void ShaderCompiler::PrintDiagnostics(Slang::ComPtr<slang::IBlob> diagnostics)
 {
     if (diagnostics != nullptr)
     {
-        LOG_DEBUG("slang: {}", static_cast<const char*>(diagnostics->getBufferPointer()));
+        LOG_WARN("slang: {}", static_cast<const char*>(diagnostics->getBufferPointer()));
     }
 }
 } // namespace yar
