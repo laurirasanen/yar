@@ -1,7 +1,10 @@
 #pragma once
 
 #include <memory>
+#include <mutex>
+#include <vector>
 
+#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_video.h>
 #include <vulkan/vulkan_core.h>
 
@@ -29,6 +32,10 @@ class SDLWindow : public IWindow
 
     unsigned int GetRefreshRate() override;
 
+    void ProcessUIEvents() override;
+
+    void NewUIFrame() override;
+
     void AggregateInput(WindowInput& input);
 
     bool CreateVulkanSurface(VkInstance instance, VkSurfaceKHR* surface);
@@ -43,5 +50,7 @@ class SDLWindow : public IWindow
   private:
     SDL_Window*                    m_window;
     std::shared_ptr<InputSettings> m_inputSettings;
+    std::vector<SDL_Event>         m_uiEvents;
+    std::mutex                     m_uiMutex;
 };
 } // namespace yar

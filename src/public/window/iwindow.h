@@ -27,6 +27,10 @@ class IWindow
     virtual bool IsMinimized() = 0;
 
     virtual unsigned int GetRefreshRate() = 0;
+
+    virtual void ProcessUIEvents() = 0;
+
+    virtual void NewUIFrame() = 0;
 };
 
 extern std::shared_ptr<IWindow> g_window;

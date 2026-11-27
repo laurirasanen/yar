@@ -2,13 +2,13 @@
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_vulkan.h>
 #include <imgui_internal.h>
-#include <SDL3/SDL_events.h>
 
 #include "../platform/memory.h"
 #include "../public/engine/iphysics.h"
 #include "../public/log.h"
 #include "../public/renderer/irenderer.h"
 #include "../public/util.h"
+#include "../public/window/iwindow.h"
 #include "../renderer/renderer.h"
 #include "ui.h"
 
@@ -45,8 +45,10 @@ UI::~UI()
 
 void UI::Render()
 {
+    g_window->ProcessUIEvents();
+
     ImGui_ImplVulkan_NewFrame();
-    ImGui_ImplSDL3_NewFrame();
+    g_window->NewUIFrame();
     ImGui::NewFrame();
 
     DebugWindow();

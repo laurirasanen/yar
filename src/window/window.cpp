@@ -110,12 +110,33 @@ void SDLWindow::ConnectGamepads()
     SDL_free(joys);
 }
 
+void SDLWindow::ProcessUIEvents()
+{
+    std::scoped_lock lock {m_uiMutex};
+    for (const auto& event : m_uiEvents)
+    {
+        ImGui_ImplSDL3_ProcessEvent(&event);
+    }
+    m_uiEvents.clear();
+}
+
+void SDLWindow::NewUIFrame()
+{
+    ImGui_ImplSDL3_NewFrame();
+}
+
 void SDLWindow::AggregateInput(WindowInput& input)
 {
-    ImGuiIO& io             = ImGui::GetIO();
-    bool     handleKeyboard = true;
-    bool     handleMouse    = true;
-    bool     handleGamepad  = true;
+    bool handleKeyboard = true;
+    bool handleMouse    = true;
+    bool handleGamepad  = true;
+
+    {
+        std::scoped_lock lock {m_uiMutex};
+        ImGuiIO&         io = ImGui::GetIO();
+        handleKeyboard      = !io.WantCaptureKeyboard;
+        handleMouse         = !io.WantCaptureMouse;
+    }
 
     for (SDL_Event event; SDL_PollEvent(&event) != 0;)
     {
@@ -125,9 +146,10 @@ void SDLWindow::AggregateInput(WindowInput& input)
             break;
         }
 
-        ImGui_ImplSDL3_ProcessEvent(&event);
-        handleKeyboard = !io.WantCaptureKeyboard;
-        handleMouse    = !io.WantCaptureMouse;
+        {
+            std::scoped_lock lock {m_uiMutex};
+            m_uiEvents.push_back(event);
+        }
 
         if (!handleMouse)
         {
