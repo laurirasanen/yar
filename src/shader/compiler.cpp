@@ -14,7 +14,6 @@ ShaderCompiler::ShaderCompiler()
 
 ShaderCompiler::~ShaderCompiler()
 {
-    slang_shutdown();
 }
 
 void ShaderCompiler::CompileShaders()
