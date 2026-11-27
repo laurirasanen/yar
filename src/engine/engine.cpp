@@ -74,6 +74,15 @@ Engine::~Engine()
     LOG_DEBUG("Waiting for renderer idle");
     g_renderer->WaitForIdle();
 
+    if (m_app.use_count() > 1)
+    {
+        LOG_ERROR(
+            "You should not be holding on to the App pointer ({} refs)! This will leak resources "
+            "on engine exit.",
+            m_app.use_count()
+        );
+    }
+
     m_app.reset();
     g_world.reset();
     g_ui.reset();
