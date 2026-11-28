@@ -78,14 +78,17 @@ void Scene::Render()
     uint32_t                        batchIdx = 0;
     std::shared_ptr<VulkanPipeline> prevPipe = nullptr;
 
-    for (const auto& batch : m_batches)
+    for (const auto& it : m_batches)
     {
+        const auto pipe  = it.first.Pipe;
+        const auto mesh  = it.first.Mesh;
+        const auto batch = it.second;
+
         if (batch.Count <= 0)
         {
             continue;
         }
 
-        const auto& pipe = renderer->GetPipeline(batch.Mat);
         if (pipe == nullptr)
         {
             continue;
@@ -106,11 +109,11 @@ void Scene::Render()
             prevPipe = pipe;
         }
 
-        stats.IndexCount += batch.Count * batch.Mesh->GetIndexCount();
-        stats.VertexCount += batch.Count * batch.Mesh->GetVertexCount();
+        stats.IndexCount += batch.Count * mesh->GetIndexCount();
+        stats.VertexCount += batch.Count * mesh->GetVertexCount();
 
         // TODO indirect draw
-        renderer->DrawWithBuffers(batch.Mesh->GetIndexBuffer(), batch.First, batch.Count);
+        renderer->DrawWithBuffers(mesh->GetIndexBuffer(), batch.First, batch.Count);
 
         renderer->EndDebugLabel();
         batchIdx++;
@@ -178,32 +181,24 @@ void Scene::BatchNodes()
     {
         const auto& mesh     = node->GetMesh();
         const auto  material = node->GetMaterial();
-        bool        found    = false;
+        const auto  pipe     = renderer->GetPipeline(material);
 
-        for (auto& b : m_batches)
+        if (pipe == nullptr)
         {
-            const auto pipe1        = renderer->GetPipeline(b.Mat);
-            const auto pipe2        = renderer->GetPipeline(material);
-            const auto samePipeline = pipe1 != nullptr && pipe1 == pipe2;
-            if (b.Mesh == mesh && samePipeline)
-            {
-                b.Count++;
-                b.NodeIndices.push_back(nodeIdx);
-                found = true;
-                break;
-            }
+            continue;
         }
 
-        if (!found)
-        {
-            m_batches.push_back({
-                .Mesh        = mesh,
-                .Mat         = material,
-                .First       = 0,
-                .Count       = 1,
-                .NodeIndices = {nodeIdx},
-            });
-        }
+        const auto        key   = BatchKey {.Mesh = mesh, .Pipe = pipe};
+        const RenderBatch batch = {
+            .First       = 0,
+            .Count       = 0,
+            .NodeIndices = {},
+        };
+        const auto [it, isNewBatch] = m_batches.try_emplace(key, batch);
+
+        auto& b = it->second;
+        b.Count++;
+        b.NodeIndices.push_back(nodeIdx);
 
         nodeIdx++;
     }
@@ -223,21 +218,23 @@ void Scene::BatchNodes()
         }
 
         const auto byDistance = [&](uint32_t idx) { return distances[idx]; };
-        for (auto& batch : m_batches)
+        for (auto& it : m_batches)
         {
-            std::ranges::sort(batch.NodeIndices, {}, byDistance);
+            std::ranges::sort(it.second.NodeIndices, {}, byDistance);
         }
 
-        std::ranges::sort(m_batches, {}, [&](const auto& b) {
-            return distances[b.NodeIndices[0]];
+        /*
+        std::ranges::sort(m_batches, {}, [&](const auto& it) {
+            return distances[it.second.NodeIndices[0]];
         });
+        */
     }
 
     uint32_t firstNode = 0;
-    for (auto& batch : m_batches)
+    for (auto& it : m_batches)
     {
-        batch.First = firstNode;
-        firstNode += batch.Count;
+        it.second.First = firstNode;
+        firstNode += it.second.Count;
     }
 
     stats.SceneSortTime = Time::Now() - startTime;
@@ -251,9 +248,9 @@ void Scene::UpdateDescriptor()
     std::vector<std::shared_ptr<Node>> flattened = {};
     flattened.reserve(m_nodes.size());
 
-    for (const auto& batch : m_batches)
+    for (const auto& it : m_batches)
     {
-        for (const auto idx : batch.NodeIndices)
+        for (const auto idx : it.second.NodeIndices)
         {
             flattened.push_back(m_nodes[idx]);
         }
