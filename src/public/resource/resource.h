@@ -316,16 +316,21 @@ class ResourceManager
 
     void UnloadAll()
     {
-        std::unique_lock lock {m_mutex};
-        for (auto& [type, refCounts] : m_resources)
+        std::unordered_map<std::type_index, std::unordered_map<std::string, RefCountedResource>>
+            resources = {};
+
+        {
+            std::unique_lock lock {m_mutex};
+            m_resources.swap(resources);
+        }
+
+        for (auto& [type, refCounts] : resources)
         {
             for (auto& [id, data] : refCounts)
             {
                 data.resource->Unload();
             }
-            refCounts.clear();
         }
-        m_resources.clear();
     }
 
   private:
