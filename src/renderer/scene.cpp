@@ -8,6 +8,7 @@
 #include "../public/time_util.h"
 #include "../renderer/pipeline.h"
 #include "../renderer/renderer.h"
+#include "src/public/ecs/grass.h"
 
 #include <algorithm>
 
@@ -48,6 +49,7 @@ void Scene::Update(const std::vector<std::shared_ptr<Entity>>& entities)
                 auto node = std::make_shared<Node>();
                 node->SetMesh(m);
                 node->SetTransform(t);
+                node->SetGrass(ent->GetComponent<GrassComponent>());
                 m_nodes.push_back(node);
             }
         }
@@ -57,6 +59,7 @@ void Scene::Update(const std::vector<std::shared_ptr<Entity>>& entities)
             auto       node = std::make_shared<Node>();
             node->SetMesh(m);
             node->SetTransform(t);
+            node->SetGrass(ent->GetComponent<GrassComponent>());
             m_nodes.push_back(node);
         }
     }
@@ -98,7 +101,8 @@ void Scene::Render()
         stats.NodeCount += batch.Count;
 
         renderer->BeginDebugLabel(
-            std::format("Batch {} (f: {}, c: {})", batchIdx, batch.First, batch.Count).c_str(),
+            std::format("Batch {} (first: {}, count: {})", batchIdx, batch.First, batch.Count)
+                .c_str(),
             {}
         );
 
@@ -117,6 +121,35 @@ void Scene::Render()
 
         renderer->EndDebugLabel();
         batchIdx++;
+    }
+
+    uint32_t grassCount = 0;
+    // TODO this should be shared for all grass components...
+    std::shared_ptr<Material> grassMaterial = nullptr;
+    for (const auto& node : m_nodes)
+    {
+        const auto grass = node->GetGrass();
+        if (grass)
+        {
+            grassCount += grass->GetBlades()->size();
+            if (!grassMaterial)
+            {
+                grassMaterial = grass->GetMaterial();
+            }
+        }
+    }
+
+    if (grassCount > 0)
+    {
+        const auto& pipe = renderer->GetPipeline(grassMaterial);
+        if (pipe)
+        {
+            renderer->BeginDebugLabel(std::format("Grass (count: {})", grassCount).c_str(), {});
+            g_renderer->BindPipeline(pipe->GetVkPipeline(), pipe->GetVkPipelineLayout());
+            g_renderer->BindDescriptor(pipe->GetVkPipelineLayout());
+            renderer->Draw(GrassComponent::VertexCount, 0, grassCount);
+            renderer->EndDebugLabel();
+        }
     }
 
     if (m_sky)

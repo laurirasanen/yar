@@ -2,6 +2,7 @@
 #include "ecs/boxmesh.h"
 #include "ecs/camera.h"
 #include "ecs/entity.h"
+#include "ecs/grass.h"
 #include "ecs/mesh.h"
 #include "ecs/rigidbody.h"
 #include "ecs/sky.h"
@@ -193,6 +194,14 @@ class ExampleApp : public IApplication
             );
             g_world->AddEntity(wall);
         }
+
+        auto grassCube = std::make_shared<Entity>("grass");
+        trans          = grassCube->AddComponent<TransformComponent>()->GetTransform();
+        trans->SetPosition({2.0f, 1.0f, 0});
+        auto box =
+            grassCube->AddComponent<BoxMeshComponent>(glm::vec3 {}, glm::vec3 {0.5f, 0.5f, 0.5f});
+        grassCube->AddComponent<GrassComponent>(box->GetSubMesh());
+        g_world->AddEntity(grassCube);
     }
 
   private:

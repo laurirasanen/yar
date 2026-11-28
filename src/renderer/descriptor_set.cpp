@@ -66,24 +66,33 @@ DescriptorSet::DescriptorSet(uint32_t maxFrames)
     iblLightingBinding.stageFlags                   = VK_SHADER_STAGE_FRAGMENT_BIT;
     iblLightingBinding.pImmutableSamplers           = nullptr;
 
-    const std::array<VkDescriptorSetLayoutBinding, 7> bindings = {
+    VkDescriptorSetLayoutBinding grassBinding = {};
+    grassBinding.binding                      = BINDING_GRASS_BLADE;
+    grassBinding.descriptorType               = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    grassBinding.descriptorCount              = 1;
+    grassBinding.stageFlags                   = VK_SHADER_STAGE_VERTEX_BIT;
+    grassBinding.pImmutableSamplers           = nullptr;
+
+    const std::array<VkDescriptorSetLayoutBinding, 8> bindings = {
         objectBinding,
         vertexBinding,
         materialBinding,
         paramsBinding,
         textureBinding,
         iblColorBinding,
-        iblLightingBinding
+        iblLightingBinding,
+        grassBinding
     };
 
-    const std::array<VkDescriptorBindingFlags, 7> bindingFlags = {
+    const std::array<VkDescriptorBindingFlags, 8> bindingFlags = {
         0,
         0,
         0,
         0,
         VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT,
         VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT,
-        VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT
+        VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT,
+        0
     };
 
     VkDescriptorSetLayoutBindingFlagsCreateInfo bindingFlagsInfo = {};
@@ -220,6 +229,24 @@ void DescriptorSet::Alloc()
 
         write.dstBinding = BINDING_PARAMS;
         writes.push_back(write);
+
+        m_grassBuffers.push_back(
+            std::make_shared<Buffer>(
+                m_vkDevice,
+                StorageBuffer,
+                SecretThirdOption,
+                sizeof(GrassBlade),
+                GRASS_BUFF_SIZE
+            )
+        );
+
+        buffer.buffer = m_grassBuffers[i]->GetVkBuffer();
+        buffer.offset = 0;
+        buffer.range  = sizeof(GrassBlade) * GRASS_BUFF_SIZE;
+        buffers.push_back(buffer);
+
+        write.dstBinding = BINDING_GRASS_BLADE;
+        writes.push_back(write);
     }
 
     for (uint32_t i = 0; i < writes.size(); i++)
@@ -238,14 +265,18 @@ void DescriptorSet::Alloc()
 
 void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_ptr<Node>>& nodes)
 {
-    if (nodes.size() <= 0)
+    size_t objectCount = nodes.size();
+
+    if (objectCount <= 0)
     {
         return;
     }
 
-    if (nodes.size() > MAX_OBJECTS)
+    if (objectCount > MAX_OBJECTS)
     {
-        throw std::runtime_error("exceeded max object count");
+        // If you hit this, consider increasing MAX_OBJECTS, or fix the scene...
+        LOG_WARN("Exceeded max object count! Some will not be rendered.");
+        objectCount = MAX_OBJECTS;
     }
 
     std::vector<VkDescriptorImageInfo>            textureInfos    = {};
@@ -256,8 +287,9 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
     uint32_t firstParamIdx = 0;
     uint32_t vertexOffset  = 0;
     uint32_t materialCount = 0;
+    uint32_t grassOffset   = 0;
 
-    for (uint32_t i = 0; i < nodes.size(); i++)
+    for (uint32_t i = 0; i < objectCount; i++)
     {
         const auto& mat           = nodes[i]->GetMaterial();
         const auto [it, isNewMat] = materialIndices.try_emplace(mat.get(), materialCount);
@@ -283,7 +315,7 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
 
             if (!enoughSpace)
             {
-                // Consider increasing MAX_TEXTURES, or fix the scene...
+                // If you hit this, consider increasing MAX_TEXTURES, or fix the scene...
                 LOG_WARN("Texture bindings are full! Remaining materials will be untextured.");
             }
             else
@@ -355,6 +387,18 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
 
         m_objectBuffers[frameIndex]
             ->Write(&object, sizeof(ShaderObjectData), i * sizeof(ShaderObjectData));
+
+        const auto& grass = nodes[i]->GetGrass();
+        if (grass)
+        {
+            const auto& blades = grass->GetBlades();
+            m_grassBuffers[frameIndex]->Write(
+                blades->data(),
+                blades->size() * sizeof(GrassBlade),
+                grassOffset * sizeof(GrassBlade)
+            );
+            grassOffset += blades->size();
+        }
     }
 
     if (textureInfos.empty())

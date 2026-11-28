@@ -19,6 +19,7 @@ enum DESC_BINDING : uint32_t
     BINDING_TEXTURES     = 4u,
     BINDING_IBL          = 5u,
     BINDING_IBL_FILTERED = 6u,
+    BINDING_GRASS_BLADE  = 7u,
 };
 
 class DescriptorSet
@@ -59,5 +60,6 @@ class DescriptorSet
     std::vector<std::shared_ptr<Buffer>> m_vertexBuffers;
     std::vector<std::shared_ptr<Buffer>> m_materialBuffers;
     std::vector<std::shared_ptr<Buffer>> m_parameterBuffers;
+    std::vector<std::shared_ptr<Buffer>> m_grassBuffers;
 };
 } // namespace yar

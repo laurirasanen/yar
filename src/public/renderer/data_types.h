@@ -103,4 +103,13 @@ struct ShaderVertex
     glm::vec3 tangent;
     glm::vec2 uv;
 };
+
+// scalar layout
+struct GrassBlade
+{
+    glm::vec3 position;
+    glm::vec3 normal;
+    glm::vec3 tangent;
+    float     scale;
+};
 } // namespace yar

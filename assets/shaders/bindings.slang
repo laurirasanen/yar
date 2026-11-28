@@ -152,6 +152,14 @@ struct Material
     uint4 params;
 };
 
+struct GrassBlade
+{
+    float3 position;
+    float3 normal;
+    float3 tangent;
+    float  scale;
+};
+
 layout(binding = 0, set = 0)
 StructuredBuffer<ObjectData> objects;
 
@@ -174,5 +182,8 @@ Sampler2D texIBL[];
 // diffuse, specular
 layout(binding = 6, set = 0)
 SamplerCube texIBLFiltered[];
+
+layout(binding = 7, set = 0)
+StructuredBuffer<GrassBlade, ScalarDataLayout> grassBlades;
 
 #endif // BINDINGS_SLANG

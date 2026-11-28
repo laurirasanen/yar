@@ -67,8 +67,8 @@ class Material
   private:
     ResourceHandle<Shader> m_shader;
 
-    std::vector<ResourceHandle<Texture>> m_textures;
-    std::vector<float>                   m_parameters;
+    std::vector<ResourceHandle<Texture>> m_textures   = {};
+    std::vector<float>                   m_parameters = {};
 
     bool m_enableCulling = true;
     bool m_enableDepth   = true;

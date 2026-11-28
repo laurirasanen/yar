@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../public/ecs/camera.h"
+#include "../public/ecs/grass.h"
 #include "../public/geometry.h"
 #include "../public/material.h"
 #include "../public/renderer/data_types.h"
@@ -17,7 +18,7 @@ namespace yar
 class Node
 {
   public:
-    Node() : m_parent(nullptr), m_mesh(nullptr)
+    Node() : m_parent(nullptr), m_mesh(nullptr), m_grass(nullptr)
     {
     }
 
@@ -198,6 +199,16 @@ class Node
         return m_mesh;
     }
 
+    void SetGrass(GrassComponent* grass)
+    {
+        m_grass = grass;
+    }
+
+    GrassComponent* GetGrass()
+    {
+        return m_grass;
+    }
+
   private:
     Transform                          m_transform;
     Transform                          m_globalTransform;
@@ -206,5 +217,6 @@ class Node
     Node*                              m_parent;
     std::vector<std::shared_ptr<Node>> m_children;
     std::shared_ptr<SubMesh>           m_mesh;
+    GrassComponent*                    m_grass;
 };
 }; // namespace yar

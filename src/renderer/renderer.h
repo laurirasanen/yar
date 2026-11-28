@@ -176,6 +176,26 @@ class Renderer : public IRenderer
         }
     }
 
+    void Draw(uint32_t vertexCount, uint32_t firstInstance = 0, uint32_t instanceCount = 1)
+    {
+        auto commandBuffer = GetCommandBuffer();
+        if (commandBuffer != nullptr)
+        {
+            auto vkCommandBuffer = static_cast<VkCommandBuffer>(commandBuffer);
+            vkCmdDraw(vkCommandBuffer, vertexCount, instanceCount, 0, firstInstance);
+        }
+    }
+
+    void DrawIndexed(uint32_t indexCount, uint32_t firstInstance = 0, uint32_t instanceCount = 1)
+    {
+        auto commandBuffer = GetCommandBuffer();
+        if (commandBuffer != nullptr)
+        {
+            auto vkCommandBuffer = static_cast<VkCommandBuffer>(commandBuffer);
+            vkCmdDrawIndexed(vkCommandBuffer, indexCount, instanceCount, 0, 0, firstInstance);
+        }
+    }
+
     VulkanDevice& GetDevice()
     {
         return m_device;
@@ -272,6 +292,11 @@ class Renderer : public IRenderer
 
     std::shared_ptr<VulkanPipeline> GetPipeline(const std::shared_ptr<Material> mat)
     {
+        if (!mat)
+        {
+            return nullptr;
+        }
+
         const auto shader = mat->GetShader();
         if (!shader.IsValid())
         {
