@@ -145,7 +145,12 @@ class ExampleApp : public IApplication
         trans->SetRotation(glm::angleAxis(-glm::radians(5.0f), VEC_Z));
         m_floor->AddComponent<BoxMeshComponent>(glm::vec3 {}, glm::vec3 {5.0f, 0.1f, 5.0f});
         auto body = m_floor->AddComponent<RigidBodyComponent>(PhysicsBodyType::BODY_KINEMATIC);
-        body->AddCollider(PhysicsShapeType::SHAPE_BOX, {}, {}, {5.0f, 0.1f, 5.0f});
+        body->AddCollider(
+            PhysicsShapeType::SHAPE_BOX,
+            {},
+            glm::identity<glm::quat>(),
+            {5.0f, 0.1f, 5.0f}
+        );
         g_world->AddEntity(m_floor);
 
         glm::vec3 wall_pos[] = {
@@ -168,7 +173,12 @@ class ExampleApp : public IApplication
             trans->SetPosition(wall_pos[i]);
             wall->AddComponent<BoxMeshComponent>(glm::vec3 {}, wall_size[i]);
             body = wall->AddComponent<RigidBodyComponent>(PhysicsBodyType::BODY_STATIC);
-            body->AddCollider(PhysicsShapeType::SHAPE_BOX, {}, {}, wall_size[i]);
+            body->AddCollider(
+                PhysicsShapeType::SHAPE_BOX,
+                {},
+                glm::identity<glm::quat>(),
+                wall_size[i]
+            );
             g_world->AddEntity(wall);
         }
     }
@@ -184,7 +194,12 @@ class ExampleApp : public IApplication
         trans->SetScale({0.25f, 0.25f, 0.25f});
         damagedHelmet->AddComponent<MeshComponent>(mesh);
         auto body = damagedHelmet->AddComponent<RigidBodyComponent>(PhysicsBodyType::BODY_DYNAMIC);
-        body->AddCollider(PhysicsShapeType::SHAPE_SPHERE, {}, {}, {0.2f, 0.2f, 0.2f});
+        body->AddCollider(
+            PhysicsShapeType::SHAPE_SPHERE,
+            {},
+            glm::identity<glm::quat>(),
+            {0.2f, 0.2f, 0.2f}
+        );
         body->SetLinearVelocity(vel);
         body->SetAngularVelocity({RAND_FLOAT(5.0f), RAND_FLOAT(5.0f), RAND_FLOAT(5.0f)});
 
