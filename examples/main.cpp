@@ -11,6 +11,7 @@
 #include "engine/iphysics.h"
 #include "log.h"
 #include "renderer/irenderer.h"
+#include "resource/resource.h"
 #include "transform.h"
 #include "window/input.h"
 #include "window/iwindow.h"
@@ -36,13 +37,15 @@ class ExampleApp : public IApplication
 
         g_world->AddEntity(cam);
 
-        m_loaded = false;
+        m_loadingStarted  = false;
+        m_loadingFinished = false;
+
         return 0;
     }
 
     void Update(float deltaTime) override
     {
-        if (!m_loaded)
+        if (!m_loadingFinished)
         {
             return;
         }
@@ -89,13 +92,22 @@ class ExampleApp : public IApplication
 
     void FixedUpdate(float deltaTime) override
     {
-        if (!m_loaded)
+        // TODO this sucks
+        if (!m_loadingStarted)
         {
             g_ui->ShowLoadingScreen();
             Load();
-            g_ui->HideLoadingScreen();
-            g_world->SetEnabled(true);
-            m_loaded = true;
+            m_loadingStarted = true;
+        }
+
+        if (!m_loadingFinished)
+        {
+            if (m_flightHelmetMesh.IsValid() && m_damagedHelmetMesh.IsValid())
+            {
+                m_loadingFinished = true;
+                g_ui->HideLoadingScreen();
+                g_world->SetEnabled(true);
+            }
         }
 
         auto body = m_floor->GetComponent<RigidBodyComponent>();
@@ -113,21 +125,21 @@ class ExampleApp : public IApplication
 
     void Load()
     {
-        auto mesh      = g_resources->Load<Mesh>("assets/scenes/FlightHelmet.glb");
-        m_flightHelmet = std::make_shared<Entity>("flight helmet");
-        auto trans     = m_flightHelmet->AddComponent<TransformComponent>()->GetTransform();
-        m_flightHelmet->AddComponent<MeshComponent>(mesh);
+        m_flightHelmetMesh = g_resources->LoadAsync<Mesh>("assets/scenes/FlightHelmet.glb");
+        m_flightHelmet     = std::make_shared<Entity>("flight helmet");
+        auto trans         = m_flightHelmet->AddComponent<TransformComponent>()->GetTransform();
+        m_flightHelmet->AddComponent<MeshComponent>(m_flightHelmetMesh);
         trans->SetEulerRotation({0, 0, 0});
         trans->SetPosition({-0.4f, -0.4f, 0});
         g_world->AddEntity(m_flightHelmet);
 
-        mesh            = g_resources->Load<Mesh>("assets/scenes/DamagedHelmet.glb");
-        m_damagedHelmet = std::make_shared<Entity>("damaged helmet");
-        trans           = m_damagedHelmet->AddComponent<TransformComponent>()->GetTransform();
+        m_damagedHelmetMesh = g_resources->LoadAsync<Mesh>("assets/scenes/DamagedHelmet.glb");
+        m_damagedHelmet     = std::make_shared<Entity>("damaged helmet");
+        trans               = m_damagedHelmet->AddComponent<TransformComponent>()->GetTransform();
         trans->SetPosition({0.3f, 0, 0});
         trans->SetEulerRotation({90.0f, 0, 0});
         trans->SetScale({0.3f, 0.3f, 0.3f});
-        m_damagedHelmet->AddComponent<MeshComponent>(mesh);
+        m_damagedHelmet->AddComponent<MeshComponent>(m_damagedHelmetMesh);
         g_world->AddEntity(m_damagedHelmet);
 
         auto sky = std::make_shared<Entity>("sky");
@@ -208,7 +220,11 @@ class ExampleApp : public IApplication
 
     Camera* m_camera;
 
-    bool m_loaded;
+    bool m_loadingStarted;
+    bool m_loadingFinished;
+
+    ResourceHandle<Mesh> m_flightHelmetMesh;
+    ResourceHandle<Mesh> m_damagedHelmetMesh;
 
     std::shared_ptr<Entity> m_flightHelmet;
     std::shared_ptr<Entity> m_damagedHelmet;

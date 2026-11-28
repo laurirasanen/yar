@@ -212,7 +212,7 @@ class ResourceManager
             }
         }
 
-        auto resource = std::make_unique<T>(resourceId, std::forward<Args>(args)...);
+        auto resource = std::make_shared<T>(resourceId, std::forward<Args>(args)...);
         if (!resource->Load())
         {
             return ResourceHandle<T>();
@@ -221,23 +221,44 @@ class ResourceManager
         {
             std::unique_lock lock {m_mutex};
             auto&            typeResources = m_resources[std::type_index(typeid(T))];
-            typeResources[resourceId]      = {.resource = std::move(resource), .refCount = 1};
+            typeResources[resourceId]      = {.resource = resource, .refCount = 1};
         }
 
         return ResourceHandle<T>(resourceId);
     }
 
-    template<typename T>
-    void LoadAsync(const std::string& resourceId, std::function<void(ResourceHandle<T>)> callback)
+    template<typename T, typename... Args>
+    ResourceHandle<T> LoadAsync(const std::string& resourceId, Args&&... args)
     {
         static_assert(std::is_base_of<Resource, T>::value, "T must derive from Resource");
 
-        std::scoped_lock lock {m_queueMutex};
-        m_taskQueue.push([this, resourceId, callback]() {
-            auto handle = Load<T>(resourceId);
-            callback(handle);
-        });
-        m_condition.notify_one();
+        {
+            std::unique_lock lock {m_mutex};
+            auto&            typeResources = m_resources[std::type_index(typeid(T))];
+
+            auto it = typeResources.find(resourceId);
+            if (it != typeResources.end())
+            {
+                it->second.refCount++;
+                return ResourceHandle<T>(resourceId);
+            }
+        }
+
+        auto resource = std::make_shared<T>(resourceId, std::forward<Args>(args)...);
+
+        {
+            std::unique_lock lock {m_mutex};
+            auto&            typeResources = m_resources[std::type_index(typeid(T))];
+            typeResources[resourceId]      = {.resource = resource, .refCount = 1};
+        }
+
+        {
+            std::scoped_lock lock {m_queueMutex};
+            m_taskQueue.push([resource]() { resource->Load(); });
+            m_condition.notify_one();
+        }
+
+        return ResourceHandle<T>(resourceId);
     }
 
     template<typename T>
@@ -284,7 +305,7 @@ class ResourceManager
     {
         static_assert(std::is_base_of<Resource, T>::value, "T must derive from Resource");
 
-        std::unique_ptr<Resource> resource = nullptr;
+        std::shared_ptr<Resource> resource = nullptr;
 
         {
             std::unique_lock lock {m_mutex};
@@ -364,7 +385,7 @@ class ResourceManager
 
     struct RefCountedResource
     {
-        std::unique_ptr<Resource> resource;
+        std::shared_ptr<Resource> resource;
         uint32_t                  refCount;
     };
 

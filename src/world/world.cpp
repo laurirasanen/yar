@@ -36,6 +36,11 @@ void World::AddEntity(std::shared_ptr<Entity> entity)
 
 void World::Update(float deltaTime)
 {
+    if (!m_enabled)
+    {
+        return;
+    }
+
     std::scoped_lock worldLock {m_worldMutex};
 
     for (const auto& ent : m_entities)
@@ -46,6 +51,11 @@ void World::Update(float deltaTime)
 
 void World::FixedUpdate(float deltaTime)
 {
+    if (!m_enabled)
+    {
+        return;
+    }
+
     std::scoped_lock worldLock {m_worldMutex};
 
     for (const auto& ent : m_entities)

@@ -78,7 +78,7 @@ class BoxMeshComponent : public Component
         );
         Mesh::CalculateTangents(vertices, indices);
 
-        auto shader = g_resources->Load<Shader>("uber.slang");
+        auto shader = g_resources->LoadAsync<Shader>("uber.slang");
         auto tex    = g_resources->Load<Texture>(
             "assets/textures/grid_64.png",
             TextureType::TEX_ALBEDO,

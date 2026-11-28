@@ -42,6 +42,7 @@ Texture::Texture(std::string name, TextureType type, bool filter, size_t size, c
 {
 }
 
+// TODO: this doesn't work with LoadAsync
 bool Texture::DoLoad()
 {
     const auto& renderer = static_pointer_cast<Renderer>(g_renderer);

@@ -161,7 +161,7 @@ class Mesh : public Resource
 
     void LoadShader()
     {
-        auto shader = g_resources->Load<Shader>("uber.slang");
+        auto shader = g_resources->LoadAsync<Shader>("uber.slang");
         for (auto m : m_subMeshes)
         {
             auto mat = m->GetMaterial();
