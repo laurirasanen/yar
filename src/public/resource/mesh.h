@@ -187,6 +187,8 @@ class Mesh : public Resource
             const uint32_t            vertexCount = static_cast<uint32_t>(d.positions.size() / 3);
             std::vector<ShaderVertex> vertices    = {};
             vertices.resize(vertexCount);
+            // TODO: this sucks
+            // offline format meshes?
             for (uint32_t i = 0; i < vertexCount; i++)
             {
                 vertices[i].position.x = d.positions[i * 3 + 0];
@@ -201,8 +203,10 @@ class Mesh : public Resource
                 vertices[i].uv.y = d.uvs[i * 2 + 1];
             }
 
+            // TODO: same here
             CalculateTangents(vertices, d.indices);
 
+            // TODO: combine allocs into a big buffer
             auto indexBuffer = g_renderer->GetIndexBuffer(d.indices);
 
             std::vector<ResourceHandle<Texture>> textures =
