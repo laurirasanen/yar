@@ -1,4 +1,5 @@
 #include <cstring>
+#include <string>
 
 #include "../public/log.h"
 #include "../public/platform/fs.h"
@@ -266,7 +267,11 @@ void ShaderCompiler::PrintDiagnostics(Slang::ComPtr<slang::IBlob> diagnostics)
 {
     if (diagnostics != nullptr)
     {
-        LOG_WARN("slang: {}", static_cast<const char*>(diagnostics->getBufferPointer()));
+        auto sv = std::string_view(
+            static_cast<const char*>(diagnostics->getBufferPointer()),
+            diagnostics->getBufferSize()
+        );
+        LOG_ERROR("slang: {}", sv);
     }
 }
 } // namespace yar
