@@ -234,7 +234,8 @@ class VulkanDevice
     bool m_frameBufferResized = false;
     bool m_supportsBC         = false;
 
-    const uint8_t                                m_bloomPassCount = 8;
+    static constexpr uint8_t                     MaxBloomPasses = 8;
+    uint8_t                                      m_bloomPassCount;
     std::vector<std::shared_ptr<DownsamplePass>> m_downsamplePasses;
     std::vector<std::shared_ptr<UpsamplePass>>   m_upsamplePasses;
     std::shared_ptr<TonemapPass>                 m_tonemapPass;

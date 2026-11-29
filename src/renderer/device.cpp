@@ -258,25 +258,29 @@ void VulkanDevice::PostProcess()
     );
 
     RenderAttachment previousOutput = m_colorAttachment;
-    for (const auto& pass : m_downsamplePasses)
-    {
-        std::vector<RenderAttachment> inputs = {previousOutput};
-        pass->SetInputs(inputs, m_currentFrame);
-        pass->Render(m_vkCommandBuffers[m_currentFrame], m_currentFrame);
-        pass->TransitionOutput();
-        previousOutput = pass->GetOutput();
-    }
 
-    for (uint8_t i = 0; i < m_bloomPassCount - 1; i++)
+    if (m_bloomPassCount >= 2)
     {
-        RenderAttachment downsampleOutput =
-            m_downsamplePasses[m_bloomPassCount - 2 - i]->GetOutput();
-        std::vector<RenderAttachment> inputs = {previousOutput, downsampleOutput};
-        const auto&                   pass   = m_upsamplePasses[i];
-        pass->SetInputs(inputs, m_currentFrame);
-        pass->Render(m_vkCommandBuffers[m_currentFrame], m_currentFrame);
-        pass->TransitionOutput();
-        previousOutput = pass->GetOutput();
+        for (const auto& pass : m_downsamplePasses)
+        {
+            std::vector<RenderAttachment> inputs = {previousOutput};
+            pass->SetInputs(inputs, m_currentFrame);
+            pass->Render(m_vkCommandBuffers[m_currentFrame], m_currentFrame);
+            pass->TransitionOutput();
+            previousOutput = pass->GetOutput();
+        }
+
+        for (uint8_t i = 0; i < m_bloomPassCount - 1; i++)
+        {
+            RenderAttachment downsampleOutput =
+                m_downsamplePasses[m_bloomPassCount - 2 - i]->GetOutput();
+            std::vector<RenderAttachment> inputs = {previousOutput, downsampleOutput};
+            const auto&                   pass   = m_upsamplePasses[i];
+            pass->SetInputs(inputs, m_currentFrame);
+            pass->Render(m_vkCommandBuffers[m_currentFrame], m_currentFrame);
+            pass->TransitionOutput();
+            previousOutput = pass->GetOutput();
+        }
     }
 
     TransitionImageLayout(
@@ -475,38 +479,63 @@ void VulkanDevice::SubmitTemporaryCommandBuffer(VkCommandBuffer commandBuffer)
 
 void VulkanDevice::SetupPostprocessing()
 {
-    for (uint8_t i = 0; i < m_bloomPassCount; i++)
-    {
-        auto pass = std::make_shared<DownsamplePass>(
-            m_vkDevice,
-            m_vkPostProcessDescriptorPool,
-            GetColorFormat(),
-            GetDepthFormat()
-        );
-        const uint32_t outputResDiv = 1 << (i + 1);
-        pass->SetOutputSamplerMode(VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER);
-        pass->CreateOutput(
-            m_vkSwapchainExtent.width / outputResDiv,
-            m_vkSwapchainExtent.height / outputResDiv
-        );
-        m_downsamplePasses.push_back(pass);
-    }
+    m_bloomPassCount = 0;
 
-    for (uint8_t i = 0; i < m_bloomPassCount - 1; i++)
+    const uint32_t minPasses    = 2;
+    const uint32_t minOutputRes = 4;
+    const uint32_t minInputRes  = minOutputRes * static_cast<uint32_t>(std::pow(2, minPasses));
+    const bool     bloomEnabled =
+        m_vkSwapchainExtent.width >= minInputRes && m_vkSwapchainExtent.height >= minInputRes;
+
+    if (bloomEnabled)
     {
-        auto pass = std::make_shared<UpsamplePass>(
-            m_vkDevice,
-            m_vkPostProcessDescriptorPool,
-            GetColorFormat(),
-            GetDepthFormat()
-        );
-        const uint32_t outputResDiv = 1 << (m_bloomPassCount - 2 - i);
-        pass->SetOutputSamplerMode(VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
-        pass->CreateOutput(
-            m_vkSwapchainExtent.width / outputResDiv,
-            m_vkSwapchainExtent.height / outputResDiv
-        );
-        m_upsamplePasses.push_back(pass);
+        for (uint8_t i = 0; i < MaxBloomPasses; i++)
+        {
+            const uint32_t outputResDiv = 1 << (i + 1);
+            const uint32_t outputWidth  = m_vkSwapchainExtent.width / outputResDiv;
+            const uint32_t outputHeight = m_vkSwapchainExtent.height / outputResDiv;
+
+            if (outputWidth < minOutputRes || outputHeight < minOutputRes)
+            {
+                break;
+            }
+
+            m_bloomPassCount++;
+
+            auto pass = std::make_shared<DownsamplePass>(
+                m_vkDevice,
+                m_vkPostProcessDescriptorPool,
+                GetColorFormat(),
+                GetDepthFormat()
+            );
+
+            pass->SetOutputSamplerMode(VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER);
+            pass->CreateOutput(outputWidth, outputHeight);
+            m_downsamplePasses.push_back(pass);
+        }
+
+        LOG_DEBUG("Using {} bloom passes", m_bloomPassCount);
+
+        for (uint8_t i = 0; m_bloomPassCount > 0 && i < m_bloomPassCount - 1; i++)
+        {
+            auto pass = std::make_shared<UpsamplePass>(
+                m_vkDevice,
+                m_vkPostProcessDescriptorPool,
+                GetColorFormat(),
+                GetDepthFormat()
+            );
+            const uint32_t outputResDiv = 1 << (m_bloomPassCount - 2 - i);
+            pass->SetOutputSamplerMode(VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
+            pass->CreateOutput(
+                m_vkSwapchainExtent.width / outputResDiv,
+                m_vkSwapchainExtent.height / outputResDiv
+            );
+            m_upsamplePasses.push_back(pass);
+        }
+    }
+    else
+    {
+        LOG_DEBUG("Bloom disabled");
     }
 
     m_tonemapPass = std::make_shared<TonemapPass>(
@@ -1180,12 +1209,12 @@ void VulkanDevice::CreateDescriptorPools()
 
     // TODO this also kinda sucks
     // get requirements from the actual PP in use.
-    const uint32_t downsampleSets  = m_bloomPassCount;
+    const uint32_t downsampleSets  = MaxBloomPasses;
     const uint32_t upsampleSets    = downsampleSets - 1;
     const uint32_t tonemapSets     = 1;
     const uint32_t postProcessSets = downsampleSets + upsampleSets + tonemapSets;
 
-    const uint32_t downsampleTextures  = m_bloomPassCount;
+    const uint32_t downsampleTextures  = MaxBloomPasses;
     const uint32_t upsampleTextures    = 2 * (downsampleTextures - 1);
     const uint32_t tonemapTextures     = 2;
     const uint32_t postProcessTextures = downsampleTextures + upsampleTextures + tonemapTextures;
