@@ -218,6 +218,7 @@ void Scene::BatchNodes()
 
         if (pipe == nullptr)
         {
+            nodeIdx++;
             continue;
         }
 
