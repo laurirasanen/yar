@@ -9,6 +9,7 @@ namespace yar
 {
 ShaderCompiler::ShaderCompiler()
 {
+    createGlobalSession(m_globalSession.writeRef());
     CompileShaders();
 }
 
@@ -18,9 +19,9 @@ ShaderCompiler::~ShaderCompiler()
 
 void ShaderCompiler::CompileShaders()
 {
-    CreateSession();
-
     m_modules.clear();
+    m_session = nullptr;
+    CreateSession();
 
     auto filepaths = fs_iter("assets/shaders", ".slang", true);
     for (const auto& path : filepaths)
@@ -71,8 +72,6 @@ const void* ShaderCompiler::GetSpirv(std::string moduleName, std::string entryNa
 
 void ShaderCompiler::CreateSession()
 {
-    createGlobalSession(m_globalSession.writeRef());
-
     slang::TargetDesc targetDesc = {};
     targetDesc.format            = SLANG_SPIRV;
     targetDesc.profile           = m_globalSession->findProfile("spirv_1_5");
