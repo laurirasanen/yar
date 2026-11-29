@@ -174,6 +174,13 @@ bool GLTF::ReadVertices(const cgltf_primitive& primitive, GltfData& data)
 {
     for (size_t attrIdx = 0; attrIdx < primitive.attributes_count; attrIdx++)
     {
+        // Only care about this first stream.
+        // Revisit if need multiple sets of UVs.
+        if (primitive.attributes[attrIdx].index != 0)
+        {
+            continue;
+        }
+
         switch (primitive.attributes[attrIdx].type)
         {
             case cgltf_attribute_type_position:
