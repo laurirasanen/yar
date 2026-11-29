@@ -66,13 +66,11 @@ struct VertexOut
     const float3 localPos = side * width * blade.tangent + offset + groundSink;
     const float3 worldPos = blade.position + localPos;
 
-    float3 tangent    = blade.tangent;
-    const float biDot = dot(direction, bitangent);
-    if (abs(biDot) > 1e-6f)
-    {
-        float3 planarDir = normalize(direction - bitangent * biDot);
-        tangent          = normalize(cross(planarDir, bitangent));
-    }
+    const float  bend    = dot(blade.normal, direction);
+    const float3 axis    = cross(blade.normal, direction);
+    const float3 tangent = blade.tangent * bend
+        + cross(axis, blade.tangent)
+        + axis * (dot(axis, blade.tangent) / max(1.0 + bend, 1e-6f));
 
     output.pos     = mul(float4(worldPos, 1.0), globalData->viewProj);
     output.uv      = float2(uvX, uvY);
