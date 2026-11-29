@@ -118,7 +118,11 @@ class ExampleApp : public IApplication
         {
             auto pos = m_camera->transform.GetPosition();
             auto vel = m_camera->transform.Forward() * 10.0f;
-            ShootHelmet(pos, {RAND_FLOAT(360.0f), RAND_FLOAT(360.0f), RAND_FLOAT(360.0f)}, vel);
+            ShootHelmet(
+                pos,
+                {Random::Value(360.0f), Random::Value(360.0f), Random::Value(360.0f)},
+                vel
+            );
             m_lastSpawn = Time::Now();
             m_wantSpawn = false;
         }
@@ -200,7 +204,7 @@ class ExampleApp : public IApplication
         trans->SetPosition({2.0f, 1.0f, 0});
         auto box =
             grassCube->AddComponent<BoxMeshComponent>(glm::vec3 {}, glm::vec3 {0.5f, 0.5f, 0.5f});
-        grassCube->AddComponent<GrassComponent>(box->GetSubMesh());
+        grassCube->AddComponent<GrassComponent>(box->GetTriangles());
         g_world->AddEntity(grassCube);
     }
 
@@ -222,7 +226,7 @@ class ExampleApp : public IApplication
             {0.2f, 0.2f, 0.2f}
         );
         body->SetLinearVelocity(vel);
-        body->SetAngularVelocity({RAND_FLOAT(5.0f), RAND_FLOAT(5.0f), RAND_FLOAT(5.0f)});
+        body->SetAngularVelocity({Random::Value(5.0f), Random::Value(5.0f), Random::Value(5.0f)});
 
         g_world->AddEntity(damagedHelmet);
     }

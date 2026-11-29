@@ -2,9 +2,9 @@
 
 #include "../renderer/data_types.h"
 #include "../resource/mesh.h"
+#include "../resource/resource.h"
 #include "../resource/shader.h"
 #include "component.h"
-#include "src/public/resource/resource.h"
 
 #include <cstdint>
 
@@ -96,6 +96,12 @@ class BoxMeshComponent : public Component
 
         auto aabb = AABB(vertices);
 
+        m_triangles.reserve(indices.size());
+        for (const auto i : indices)
+        {
+            m_triangles.push_back(vertices[i]);
+        }
+
         m_mesh =
             std::make_shared<SubMesh>(std::move(vertices), std::move(indexBuffer), material, aabb);
     }
@@ -105,7 +111,13 @@ class BoxMeshComponent : public Component
         return m_mesh;
     }
 
+    const std::vector<ShaderVertex>& GetTriangles() const
+    {
+        return m_triangles;
+    }
+
   private:
-    std::shared_ptr<SubMesh> m_mesh;
+    std::shared_ptr<SubMesh>  m_mesh;
+    std::vector<ShaderVertex> m_triangles;
 };
 }; // namespace yar

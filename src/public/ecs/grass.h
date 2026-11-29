@@ -1,11 +1,13 @@
 #pragma once
 
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/geometric.hpp>
 #include <vector>
 
 #include "../renderer/data_types.h"
-#include "../resource/mesh.h"
 #include "component.h"
 #include "entity.h"
+#include "src/public/util.h"
 #include "transform.h"
 
 namespace yar
@@ -13,14 +15,14 @@ namespace yar
 class GrassComponent : public Component
 {
   public:
-    GrassComponent(Entity* owner, std::shared_ptr<SubMesh> mesh) : Component(owner), m_mesh(mesh)
+    GrassComponent(Entity* owner, const std::vector<ShaderVertex> triangles) : Component(owner)
     {
         m_blades    = {};
         m_material  = std::make_shared<Material>();
         auto shader = g_resources->LoadAsync<Shader>("grass.slang");
         m_material->SetShader(shader);
         m_material->EnableCulling(false);
-        GenerateBlades();
+        GenerateBlades(triangles);
     }
 
     const std::vector<GrassBlade>* GetBlades() const
@@ -38,38 +40,50 @@ class GrassComponent : public Component
     static constexpr uint32_t VertexCount      = 6 * (SpineVertexCount - 1);
 
   private:
-    void GenerateBlades()
+    void GenerateBlades(const std::vector<ShaderVertex> triangles)
     {
         const auto trans = m_owner->GetComponent<TransformComponent>()->GetTransform();
 
-        // TODO: distribute uniformly on surface of m_mesh
-        m_blades.push_back(
-            {.position = trans->ToGlobalSpace(glm::vec3(0, 0.5f, 0)),
-             .normal   = glm::vec3(0, 1.0f, 0),
-             .tangent  = glm::vec3(1.0f, 0, 0),
-             .scale    = 1.0f}
-        );
-        m_blades.push_back(
-            {.position = trans->ToGlobalSpace(glm::vec3(0.1f, 0.5f, 0)),
-             .normal   = glm::vec3(0, 0.707f, 0.707f),
-             .tangent  = glm::vec3(1.0f, 0, 0),
-             .scale    = 1.0f}
-        );
-        m_blades.push_back(
-            {.position = trans->ToGlobalSpace(glm::vec3(0.2f, 0.7f, 0)),
-             .normal   = glm::vec3(0, 0, 1.0f),
-             .tangent  = glm::vec3(1.0f, 0, 0),
-             .scale    = 1.0f}
-        );
-        m_blades.push_back(
-            {.position = trans->ToGlobalSpace(glm::vec3(0.3f, 0.8f, 0)),
-             .normal   = glm::vec3(0, -1.0f, 0),
-             .tangent  = glm::vec3(1.0f, 0, 0),
-             .scale    = 1.0f}
-        );
+        const float grassDensity = 1000.0f;
+
+        for (uint32_t i = 0; i < triangles.size(); i += 3)
+        {
+            const auto v0 = triangles[i];
+            const auto v1 = triangles[i + 1];
+            const auto v2 = triangles[i + 2];
+
+            const float area =
+                0.5f
+                * glm::length(glm::cross(v1.position - v0.position, v2.position - v0.position));
+
+            const uint32_t bladeCount = static_cast<uint32_t>(std::ceil(area * grassDensity));
+            for (uint32_t j = 0; j < bladeCount; j++)
+            {
+                glm::vec3 pos = {};
+                RAND_BARYCENTRIC(pos, v0.position, v1.position, v2.position);
+
+                const float     normalRandomness = 1.0f;
+                const float     r0     = Random::Value(normalRandomness) - 0.5f * normalRandomness;
+                const float     r1     = Random::Value(normalRandomness) - 0.5f * normalRandomness;
+                const float     r2     = Random::Value(normalRandomness) - 0.5f * normalRandomness;
+                const glm::vec3 rand   = glm::vec3(r0, r1, r2);
+                const glm::vec3 normal = glm::normalize(v0.normal + v1.normal + v2.normal + rand);
+
+                glm::vec3 tangent = glm::normalize(v0.tangent + v1.tangent + v2.tangent);
+                tangent           = glm::normalize(tangent - glm::dot(tangent, normal) * normal);
+                auto m  = glm::rotate(glm::identity<glm::mat4x4>(), Random::Value(360.0f), normal);
+                tangent = m * glm::vec4(tangent, 1.0);
+
+                m_blades.push_back(
+                    {.position = trans->ToGlobalSpace(pos),
+                     .normal   = normal,
+                     .tangent  = tangent,
+                     .scale    = 1.0f}
+                );
+            }
+        }
     }
 
-    std::shared_ptr<SubMesh>  m_mesh;
     std::vector<GrassBlade>   m_blades;
     std::shared_ptr<Material> m_material;
 };
