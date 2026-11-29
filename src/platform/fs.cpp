@@ -161,15 +161,15 @@ FileInfo fs_info(const std::filesystem::path path)
     }
 
     info.exists = true;
-    if (!std::filesystem::is_directory(path))
+    if (!std::filesystem::is_directory(p))
     {
         info.size = std::filesystem::file_size(p);
     }
     info.editTime = std::filesystem::last_write_time(p);
 
-    if (std::filesystem::is_directory(path))
+    if (std::filesystem::is_directory(p))
     {
-        for (const auto& entry : std::filesystem::directory_iterator(path))
+        for (const auto& entry : std::filesystem::directory_iterator(p))
         {
             info += fs_info(entry);
         }
