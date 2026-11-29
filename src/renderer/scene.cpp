@@ -41,7 +41,7 @@ void Scene::Update(const std::vector<std::shared_ptr<Entity>>& entities)
         }
         const auto t = *trans->GetTransform();
 
-        if (mesh != nullptr)
+        if (mesh != nullptr && mesh->GetMesh().IsValid())
         {
             const auto subMeshes = mesh->GetMesh()->GetSubMeshes();
             for (const auto& m : subMeshes)
