@@ -39,17 +39,31 @@ struct VertexOut
     const float uvY  = float(segmentIdx) / segmentCount;
 
     const float length = 0.2  * blade.scale * uvY;
-    const float width  = 0.01 * blade.scale * (1.0 - uvY);
+    const float width  = 0.008 * blade.scale * pow(1.0 - uvY, 0.5);
 
     const float3 up        = float3(0, 1.0, 0);
     const float horizontal = 1.0 - abs(dot(blade.normal, up));
-    const float droop      = 5.0 * blade.scale * pow(length, 2) * horizontal;
+    const float droop      = 5.0 * blade.scale * pow(length, 2) * horizontal * blade.softness;
 
-    const float3 wantedOffset = length * blade.normal - up * droop;
+    const float3 bitangent = cross(blade.normal, blade.tangent);
+
+    // TODO wind system
+    // add some temporary motion for now
+    const float3 windDirection = normalize(float3(1.0 + sin(TIME*0.2), 0.4, 0.1));
+    const float wind = 2.0 + 2.0 * sin(TIME*0.33) + sin(TIME*1.3 + instanceIndex * 0.01) + 0.2 * cos(TIME*3.45) + 0.01 * cos(TIME*9.71);
+    const float tangentOffset   = 0.5 * pow(length, 2.0) * blade.softness * wind * dot(blade.tangent, windDirection);
+    const float bitangentOffset = 1.0 * pow(length, 2.0) * blade.softness * wind * dot(bitangent, windDirection);
+
+    const float3 wantedOffset = length * blade.normal
+        - up * droop
+        + blade.tangent * tangentOffset
+        + bitangent * bitangentOffset;
     const float3 direction    = normalize(wantedOffset);
     const float3 offset       = direction * length;
 
-    const float3 localPos = side * width * blade.tangent + offset;
+    const float3 groundSink = -blade.normal * 0.03 * blade.scale;
+
+    const float3 localPos = side * width * blade.tangent + offset + groundSink;
     const float3 worldPos = blade.position + localPos;
 
     output.pos     = mul(float4(worldPos, 1.0), globalData->viewProj);

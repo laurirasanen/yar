@@ -34,6 +34,7 @@ struct ShaderGlobalData
     alignas(16) glm::vec4 lightColor;
     alignas(16) glm::vec4 ambientLight;
 
+    alignas(16) glm::vec4 params1;
     alignas(16) glm::vec4 settings;
 
     ShaderGlobalData()
@@ -45,6 +46,11 @@ struct ShaderGlobalData
         SetContrast(1.1f);
         SetIBLStrength(0.45f);
         SetIBLMips(-1.0f);
+    }
+
+    void SetTime(float time)
+    {
+        params1.x = time;
     }
 
     void SetExposure(float exposure)
@@ -111,5 +117,6 @@ struct GrassBlade
     glm::vec3 normal;
     glm::vec3 tangent;
     float     scale;
+    float     softness;
 };
 } // namespace yar

@@ -111,6 +111,8 @@ void Renderer::UpdateUniforms()
 {
     auto currentFrame = m_device.GetCurrentFrame();
 
+    m_shaderGlobalData[currentFrame]->SetTime(static_cast<float>(Time::Uptime()));
+
     if (m_camera != nullptr)
     {
         int width, height;

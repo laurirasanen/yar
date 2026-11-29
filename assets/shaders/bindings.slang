@@ -1,8 +1,6 @@
 #ifndef BINDINGS_SLANG
 #define BINDINGS_SLANG
 
-#define SKY_ENABLED (globalData->settings.z >= 0)
-
 #define UINT32_MAX 4294967295
 
 #define TEX_SLOT_ALBEDO   0
@@ -158,6 +156,7 @@ struct GrassBlade
     float3 normal;
     float3 tangent;
     float  scale;
+    float  softness;
 };
 
 layout(binding = 0, set = 0)

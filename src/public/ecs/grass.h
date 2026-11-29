@@ -44,7 +44,7 @@ class GrassComponent : public Component
     {
         const auto trans = m_owner->GetComponent<TransformComponent>()->GetTransform();
 
-        const float grassDensity = 1000.0f;
+        const float grassDensity = 2000.0f;
 
         for (uint32_t i = 0; i < triangles.size(); i += 3)
         {
@@ -78,7 +78,8 @@ class GrassComponent : public Component
                     {.position = trans->ToGlobalSpace(pos),
                      .normal   = normal,
                      .tangent  = tangent,
-                     .scale    = 1.0f}
+                     .scale    = 1.5f,
+                     .softness = 0.7f}
                 );
             }
         }
