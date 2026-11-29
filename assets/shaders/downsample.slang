@@ -51,7 +51,9 @@ float3 Downsample(Sampler2D tex, float2 uv, float2 pixelSize)
     for( int i = 0; i < 13; i++ )
     {
         float2 currentUV = uv + coords[i] * pixelSize;
-        outColor += weights[i] * tex.SampleLevel(currentUV, 0).rgb;
+        float3 col = tex.SampleLevel(currentUV, 0).rgb;
+        col = any(isnan(col) || isinf(col)) ? float3(0) : col;
+        outColor += weights[i] * col;
     }
 
     return outColor;
