@@ -13,7 +13,6 @@
 #include "../window/window.h"
 #include "../world/world.h"
 #include "engine.h"
-#include "hot_reload.h"
 
 namespace yar
 {
@@ -123,8 +122,7 @@ int Engine::Run(std::shared_ptr<IApplication> app)
 
         if (Time::TimeForEngineFrame())
         {
-            hotReload.Poll();
-            if (!Frame())
+            if (!Frame(hotReload))
             {
                 LOG_INFO("Engine::Frame exit");
                 break;
@@ -135,13 +133,15 @@ int Engine::Run(std::shared_ptr<IApplication> app)
     return 0;
 }
 
-bool Engine::Frame()
+bool Engine::Frame(HotReload& hotReload)
 {
     auto acquired = m_mainFrameSemaphore.try_acquire();
     if (!acquired)
     {
         return true;
     }
+
+    hotReload.Poll();
 
     Time::UpdateFrameDelta();
 

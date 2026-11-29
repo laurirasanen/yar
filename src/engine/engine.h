@@ -12,6 +12,7 @@
 #include "../public/engine/iengine.h"
 #include "../public/window/input.h"
 #include "../renderer/renderer.h"
+#include "hot_reload.h"
 
 namespace yar
 {
@@ -39,7 +40,7 @@ class Engine : public IEngine
     }
 
   private:
-    bool Frame();
+    bool Frame(HotReload& hotReload);
     bool Tick();
 
     void UpdateInput();
