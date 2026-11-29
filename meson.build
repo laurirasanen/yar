@@ -211,3 +211,15 @@ if examples == true
   )
   install_data('run.sh', install_dir : '.')
 endif
+
+gtest = dependency('gtest', main: true, required: false)
+if gtest.found()
+  unit_tests = executable(
+    'unit_tests',
+    files([
+      'tests/fs_test.cpp',
+    ]),
+    dependencies: [engine_dep, gtest],
+  )
+  test('unit', unit_tests)
+endif
