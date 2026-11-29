@@ -218,6 +218,11 @@ void ShaderCompiler::Link()
     {
         for (auto& program : mod.programs)
         {
+            if (!program.composed)
+            {
+                continue;
+            }
+
             Slang::ComPtr<slang::IComponentType> linkedProgram;
             auto                                 result =
                 program.composed->link(linkedProgram.writeRef(), mod.diagnostics.writeRef());
@@ -239,6 +244,11 @@ void ShaderCompiler::Compile()
     {
         for (auto& program : mod.programs)
         {
+            if (!program.linked)
+            {
+                continue;
+            }
+
             Slang::ComPtr<slang::IBlob> spirvCode;
             SlangResult                 result = program.linked->getEntryPointCode(
                 0, // entryPointIndex
@@ -256,6 +266,7 @@ void ShaderCompiler::Compile()
             if (spirvCode->getBufferSize() < 4 || data[0] != 0x07230203)
             {
                 LOG_ERROR("Invalid spirv for {} program {}", mod.name, program.name);
+                continue;
             }
             LOG_DEBUG("Compiled {} program {}", mod.name, program.name);
             program.spirv = spirvCode;
