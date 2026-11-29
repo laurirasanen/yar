@@ -17,6 +17,8 @@ A somewhat modern renderer written in C++ and Vulkan.
 
 ![Example scene](docs/demo.gif)
 
+![Example scene](docs/grass.gif)
+
 ![Bloom](docs/bloom.jpg)
 
 # Building
