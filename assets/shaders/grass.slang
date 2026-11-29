@@ -82,7 +82,7 @@ struct VertexOut
 {
     PixelOut output;
 
-    const float3 albedo = float3(0.1, 0.6, 0.1);
+    const float3 albedo = float3(0.1, lerp(0.2, 0.7, input.uv.y), 0.1);
 
     const float center    = 1.0 - abs(2.0 * input.uv.x - 1.0);
     const float occlusion = lerp(0.9, 0.4, center);
