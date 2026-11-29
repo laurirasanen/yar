@@ -82,6 +82,7 @@ void Renderer::Begin()
 {
     const auto startTime = Time::Now();
     m_device.Begin();
+    m_frameBuffers.clear();
     m_renderStats.SetupTime = Time::Now() - startTime;
 }
 
@@ -96,7 +97,6 @@ void Renderer::Submit()
 {
     const auto startTime = Time::Now();
     m_device.Submit();
-    m_frameBuffers.clear();
     m_renderStats.SubmitTime = Time::Now() - startTime;
 }
 
