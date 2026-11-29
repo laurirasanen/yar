@@ -33,7 +33,7 @@ PixelOut pixel(
 
     float3 sceneColor = texSceneColor.SampleLevel(input.uv, 0).rgb;
     float3 bloomColor = texBloomColor.SampleLevel(input.uv, 0).rgb;
-    const float bloomStrength = 0.3;
+    const float bloomStrength = 0.5;
 
     float3 color = sceneColor + bloomStrength * bloomColor;
 

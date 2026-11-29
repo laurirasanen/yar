@@ -153,8 +153,8 @@ class ExampleApp : public IApplication
         g_world->AddEntity(sky);
 
         g_renderer->SetIBLStrength(0.45f);
-        g_renderer->SetExposure(1.0f);
-        g_renderer->SetContrast(1.1f);
+        g_renderer->SetExposure(0.8f);
+        g_renderer->SetContrast(1.15f);
 
         m_floor = std::make_shared<Entity>("floor");
         trans   = m_floor->AddComponent<TransformComponent>()->GetTransform();
