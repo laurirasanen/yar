@@ -51,8 +51,8 @@ struct VertexOut
     // add some temporary motion for now
     const float3 windDirection = normalize(float3(1.0 + sin(TIME*0.2), 0.4, 0.1));
     const float wind = 2.0 + 2.0 * sin(TIME*0.33) + sin(TIME*1.3 + instanceIndex * 0.01) + 0.2 * cos(TIME*3.45) + 0.01 * cos(TIME*9.71);
-    const float tangentOffset   = 0.5 * pow(length, 2.0) * blade.softness * wind * dot(blade.tangent, windDirection);
-    const float bitangentOffset = 1.0 * pow(length, 2.0) * blade.softness * wind * dot(bitangent, windDirection);
+    const float tangentOffset   = 0.75 * pow(length, 2.0) * blade.softness * wind * dot(blade.tangent, windDirection);
+    const float bitangentOffset = 1.50 * pow(length, 2.0) * blade.softness * wind * dot(bitangent, windDirection);
 
     const float3 wantedOffset = length * blade.normal
         - up * droop
