@@ -58,7 +58,7 @@ struct VertexOut
         - up * droop
         + blade.tangent * tangentOffset
         + bitangent * bitangentOffset;
-    const float3 direction    = normalize(wantedOffset);
+    const float3 direction    = normalize(wantedOffset + 1e-6f * blade.normal);
     const float3 offset       = direction * length;
 
     const float3 groundSink = -blade.normal * 0.03 * blade.scale;
@@ -66,10 +66,18 @@ struct VertexOut
     const float3 localPos = side * width * blade.tangent + offset + groundSink;
     const float3 worldPos = blade.position + localPos;
 
+    float3 tangent    = blade.tangent;
+    const float biDot = dot(direction, bitangent);
+    if (abs(biDot) > 1e-6f)
+    {
+        float3 planarDir = normalize(direction - bitangent * biDot);
+        tangent          = normalize(cross(planarDir, bitangent));
+    }
+
     output.pos     = mul(float4(worldPos, 1.0), globalData->viewProj);
     output.uv      = float2(uvX, uvY);
     output.normal  = direction;
-    output.tangent = blade.tangent;
+    output.tangent = tangent;
     output.viewDir = normalize(globalData->eye.xyz - worldPos.xyz);
 
     return output;
