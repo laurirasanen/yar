@@ -9,11 +9,23 @@
 
 #include "../public/log.h"
 #include "../public/renderer/irenderer.h"
+#include "../public/resource/texture.h"
 #include "common.h"
 #include "device.h"
+#include "render_graph.h"
 
 namespace yar
 {
+constexpr RenderGraphImage ToRGImage(const RenderAttachment& a)
+{
+    return {a.Image, a.ImageView, a.Width, a.Height};
+}
+
+constexpr RenderAttachment ToAttachment(const RenderGraphImage& image, VkSampler sampler)
+{
+    return {image.image, image.imageView, nullptr, sampler, image.width, image.height};
+}
+
 VulkanDevice::VulkanDevice(const VulkanInstance& instance) :
     m_instance(instance),
     m_swapchainImageIndex(0),
@@ -25,6 +37,33 @@ VulkanDevice::VulkanDevice(const VulkanInstance& instance) :
     CreateLogicalDevice();
 
     CreateVulkanAllocator(m_instance.GetVkInstance(), m_vkPhysicalDevice, m_vkDevice);
+
+    m_rgPool = std::make_unique<RenderGraphPool>(
+        [this](const RenderGraphImageKey& key) { return CreatePooledImage(key); },
+        [this](const RenderGraphPooledImage& pooled) {
+            vkDestroyImageView(m_vkDevice, pooled.image.imageView, nullptr);
+            vmaDestroyImage(
+                g_vma,
+                pooled.image.image,
+                static_cast<VmaAllocation>(pooled.allocation)
+            );
+        },
+        MAX_FRAMES_IN_FLIGHT
+    );
+
+    const float maxAnisotropy = m_vkPhysicalDeviceProperties.limits.maxSamplerAnisotropy;
+    CreateImageSampler(
+        m_vkDevice,
+        maxAnisotropy,
+        &m_clampToBorderSampler,
+        VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER
+    );
+    CreateImageSampler(
+        m_vkDevice,
+        maxAnisotropy,
+        &m_clampToEdgeSampler,
+        VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE
+    );
 
     CreateSwapchain();
     CreateCommandPool();
@@ -40,6 +79,11 @@ VulkanDevice::~VulkanDevice()
     vkDeviceWaitIdle(m_vkDevice);
 
     DestroyPostprocessing();
+
+    m_rgPool.reset();
+
+    vkDestroySampler(m_vkDevice, m_clampToBorderSampler, nullptr);
+    vkDestroySampler(m_vkDevice, m_clampToEdgeSampler, nullptr);
 
     vkDestroyDescriptorPool(m_vkDevice, m_vkDescriptorPool, nullptr);
     vkDestroyDescriptorPool(m_vkDevice, m_vkPostProcessDescriptorPool, nullptr);
@@ -76,6 +120,8 @@ void VulkanDevice::Begin()
         vkWaitForFences(m_vkDevice, 1, &m_inFlightFences[m_currentFrame], VK_TRUE, UINT64_MAX),
         "Failed waiting for in flight fence"
     );
+
+    m_rgPool->BeginFrame();
 
     constexpr int maxAcquireAttempts = 3;
     const auto    startAcquire       = Time::Now();
@@ -245,70 +291,126 @@ void VulkanDevice::SetViewport(Rect rect)
 
 void VulkanDevice::PostProcess()
 {
-    vkCmdEndRendering(m_vkCommandBuffers[m_currentFrame]);
+    const auto frame         = m_currentFrame;
+    const auto commandBuffer = m_vkCommandBuffers[frame];
+    vkCmdEndRendering(commandBuffer);
 
-    TransitionImageLayout(
-        m_vkCommandBuffers[m_currentFrame],
-        m_colorAttachment.Image,
-        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-        m_depthAttachment.Image,
-        VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+    RenderGraph rg(m_rgPool.get());
+    rg.SetDebugHooks({
+        .begin =
+            [this](VkCommandBuffer c, const char* name) {
+                m_instance.BeginDebugLabel(c, name, {0.75f, 0.5f, 1.0f, 0.8f});
+            },
+        .end = [this](VkCommandBuffer c) { m_instance.EndDebugLabel(c); },
+    });
+
+    const auto sceneColor = rg.AddResource(
+        "Scene color",
+        ToRGImage(m_colorAttachment),
+        VK_IMAGE_ASPECT_COLOR_BIT,
+        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
     );
 
-    RenderAttachment previousOutput = m_colorAttachment;
+    const RenderAttachment swapchainImage = {
+        .Image      = m_vkSwapchainImages[m_swapchainImageIndex],
+        .ImageView  = m_vkSwapchainImageViews[m_swapchainImageIndex],
+        .Allocation = nullptr,
+        .Sampler    = nullptr,
+        .Width      = m_vkSwapchainExtent.width,
+        .Height     = m_vkSwapchainExtent.height,
+    };
+    const auto swapchain = rg.AddResource(
+        "Swapchain",
+        ToRGImage(swapchainImage),
+        VK_IMAGE_ASPECT_COLOR_BIT,
+        VK_IMAGE_LAYOUT_UNDEFINED,
+        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+    );
+    rg.MarkOutput(swapchain);
+
+    RenderGraphHandle previous = sceneColor;
+    // TODO: dealing with all the samplers here sucks
+    // should be owned by rg pool?
+    VkSampler previousSampler = m_colorAttachment.Sampler;
 
     if (m_bloomPassCount >= 2)
     {
-        for (const auto& pass : m_downsamplePasses)
+        const auto                     extent = m_vkSwapchainExtent;
+        std::vector<RenderGraphHandle> downsampleOutputs;
+
+        for (size_t i = 0; i < m_downsamplePasses.size(); i++)
         {
-            std::vector<RenderAttachment> inputs = {previousOutput};
-            pass->SetInputs(inputs, m_currentFrame);
-            pass->Render(m_vkCommandBuffers[m_currentFrame], m_currentFrame);
-            pass->TransitionOutput();
-            previousOutput = pass->GetOutput();
+            const uint32_t div    = 1u << (i + 1);
+            const auto&    pass   = m_downsamplePasses[i];
+            const auto     output = rg.CreateImage(
+                std::format("Downsample {} output", i),
+                {extent.width / div, extent.height / div, GetColorFormat()}
+            );
+            rg.AddPass(std::format("Downsample {}", i))
+                .Read(previous)
+                .Write(output, VK_ATTACHMENT_LOAD_OP_CLEAR)
+                .Execute([pass,
+                          input   = previous,
+                          sampler = previousSampler,
+                          frame](VkCommandBuffer c, const RenderGraph& rg) {
+                    pass->SetInputs({ToAttachment(rg.GetImage(input), sampler)}, frame);
+                    pass->Draw(c, frame);
+                });
+            downsampleOutputs.push_back(output);
+            previous        = output;
+            previousSampler = m_clampToBorderSampler;
         }
 
         for (uint8_t i = 0; i < m_bloomPassCount - 1; i++)
         {
-            RenderAttachment downsampleOutput =
-                m_downsamplePasses[m_bloomPassCount - 2 - i]->GetOutput();
-            std::vector<RenderAttachment> inputs = {previousOutput, downsampleOutput};
-            const auto&                   pass   = m_upsamplePasses[i];
-            pass->SetInputs(inputs, m_currentFrame);
-            pass->Render(m_vkCommandBuffers[m_currentFrame], m_currentFrame);
-            pass->TransitionOutput();
-            previousOutput = pass->GetOutput();
+            const uint8_t  mip    = m_bloomPassCount - 2 - i;
+            const uint32_t div    = 1u << mip;
+            const auto&    pass   = m_upsamplePasses[i];
+            const auto     lowRes = downsampleOutputs[mip];
+            const auto     output = rg.CreateImage(
+                std::format("Upsample {} output", i),
+                {extent.width / div, extent.height / div, GetColorFormat()}
+            );
+            rg.AddPass(std::format("Upsample {}", i))
+                .Read(previous)
+                .Read(lowRes)
+                .Write(output, VK_ATTACHMENT_LOAD_OP_CLEAR)
+                .Execute([pass,
+                          input = previous,
+                          lowRes,
+                          inputSampler  = previousSampler,
+                          lowResSampler = m_clampToBorderSampler,
+                          frame](VkCommandBuffer c, const RenderGraph& rg) {
+                    pass->SetInputs(
+                        {ToAttachment(rg.GetImage(input), inputSampler),
+                         ToAttachment(rg.GetImage(lowRes), lowResSampler)},
+                        frame
+                    );
+                    pass->Draw(c, frame);
+                });
+            previous        = output;
+            previousSampler = m_clampToEdgeSampler;
         }
     }
 
-    TransitionImageLayout(
-        m_vkCommandBuffers[m_currentFrame],
-        m_vkSwapchainImages[m_swapchainImageIndex],
-        VK_IMAGE_LAYOUT_UNDEFINED,
-        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-        VK_ACCESS_2_NONE,
-        VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT
-    );
+    rg.AddPass("Tonemap")
+        .Read(sceneColor)
+        .Read(previous)
+        .Write(swapchain, VK_ATTACHMENT_LOAD_OP_CLEAR)
+        .Execute([this,
+                  scene        = m_colorAttachment,
+                  bloom        = previous,
+                  bloomSampler = previousSampler,
+                  frame](VkCommandBuffer c, const RenderGraph& rg) {
+            m_tonemapPass->SetInputs(
+                {scene, ToAttachment(rg.GetImage(bloom), bloomSampler)},
+                frame
+            );
+            m_tonemapPass->Draw(c, frame);
+        });
 
-    {
-        RenderAttachment swapchainAttachment = {
-            .Image      = m_vkSwapchainImages[m_swapchainImageIndex],
-            .ImageView  = m_vkSwapchainImageViews[m_swapchainImageIndex],
-            .Allocation = nullptr,
-            .Sampler    = nullptr,
-            .Width      = m_vkSwapchainExtent.width,
-            .Height     = m_vkSwapchainExtent.height
-        };
-        std::vector<RenderAttachment> inputs = {m_colorAttachment, previousOutput};
-        m_tonemapPass->SetInputs(inputs, m_currentFrame);
-        m_tonemapPass->SetOutput(swapchainAttachment);
-        m_tonemapPass->SetLoadOp(VK_ATTACHMENT_LOAD_OP_CLEAR);
-        m_tonemapPass->Render(m_vkCommandBuffers[m_currentFrame], m_currentFrame);
-    }
+    rg.Compile();
+    rg.Execute(commandBuffer);
 }
 
 void VulkanDevice::BeginUI()
@@ -509,8 +611,6 @@ void VulkanDevice::SetupPostprocessing()
                 GetDepthFormat()
             );
 
-            pass->SetOutputSamplerMode(VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER);
-            pass->CreateOutput(outputWidth, outputHeight);
             m_downsamplePasses.push_back(pass);
         }
 
@@ -523,12 +623,6 @@ void VulkanDevice::SetupPostprocessing()
                 m_vkPostProcessDescriptorPool,
                 GetColorFormat(),
                 GetDepthFormat()
-            );
-            const uint32_t outputResDiv = 1 << (m_bloomPassCount - 2 - i);
-            pass->SetOutputSamplerMode(VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
-            pass->CreateOutput(
-                m_vkSwapchainExtent.width / outputResDiv,
-                m_vkSwapchainExtent.height / outputResDiv
             );
             m_upsamplePasses.push_back(pass);
         }
@@ -558,6 +652,53 @@ void VulkanDevice::DestroyPostprocessing()
     );
 }
 
+RenderGraphPooledImage VulkanDevice::CreatePooledImage(const RenderGraphImageKey& key)
+{
+    RenderGraphPooledImage pooled {};
+    pooled.image.width  = key.width;
+    pooled.image.height = key.height;
+
+    VmaAllocation allocation = VK_NULL_HANDLE;
+
+    CreateImage(
+        &pooled.image.image,
+        &allocation,
+        VK_IMAGE_TYPE_2D,
+        key.format,
+        key.usage,
+        key.width,
+        key.height
+    );
+
+    pooled.allocation = allocation;
+
+    CreateImageView(
+        m_vkDevice,
+        pooled.image.image,
+        &pooled.image.imageView,
+        VK_IMAGE_VIEW_TYPE_2D,
+        key.format,
+        ImageAspectFromFormat(key.format)
+    );
+
+    const auto name = std::format(
+        "RenderGraph {}x{} fmt {}",
+        key.width,
+        key.height,
+        static_cast<int>(key.format)
+    );
+    m_instance
+        .SetDebugName(m_vkDevice, VK_OBJECT_TYPE_IMAGE, (uint64_t)pooled.image.image, name.c_str());
+    m_instance.SetDebugName(
+        m_vkDevice,
+        VK_OBJECT_TYPE_IMAGE_VIEW,
+        (uint64_t)pooled.image.imageView,
+        name.c_str()
+    );
+
+    return pooled;
+}
+
 void VulkanDevice::RecreateSwapchain()
 {
     vkDeviceWaitIdle(m_vkDevice);
@@ -566,6 +707,7 @@ void VulkanDevice::RecreateSwapchain()
     DestroySwapchain();
     CreateSwapchain();
     DestroyPostprocessing();
+    m_rgPool->Clear();
 }
 
 void VulkanDevice::DestroySwapchain()

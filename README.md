@@ -62,6 +62,8 @@ meson compile -C build
 - [Léna Piquet (Froyok): Custom Bloom Post-Process in Unreal Engine](https://www.froyok.fr/blog/2021-12-ue4-custom-bloom)
 - [Brent Burley: Physically Based Shading at Disney](https://media.disneyanimation.com/uploads/production/publication_asset/48/asset/s2012_pbs_disney_brdf_notes_v3.pdf)
 - [Khronos: Vulkan Tutorial](https://docs.vulkan.org/tutorial/latest) (CC BY-SA 4.0)
+- [Yuriy O'Donnell: FrameGraph: Extensible Rendering Architecture in Frostbite](https://gdcvault.com/play/1024612/FrameGraph-Extensible-Rendering-Architecture-in)
+- [Hans-Kristian Arntzen (Themaister): Render graphs and Vulkan — a deep dive](https://themaister.net/blog/2017/08/15/render-graphs-and-vulkan-a-deep-dive/)
 
 ### Assets
 

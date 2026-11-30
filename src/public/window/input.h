@@ -23,6 +23,7 @@ enum Key : unsigned int
     KEY_MOUSE_GRAB,
 
     KEY_WINDOW_DEBUG,
+    KEY_WINDOW_RENDER_GRAPH,
     KEY_WINDOW_DEMO,
 
     KEY_EXPOSURE_UP,
@@ -75,7 +76,8 @@ class InputSettings
 
         m_sdlKeyMap[static_cast<unsigned int>(SDL_SCANCODE_F1)] = Key::KEY_MOUSE_GRAB;
         m_sdlKeyMap[static_cast<unsigned int>(SDL_SCANCODE_F2)] = Key::KEY_WINDOW_DEBUG;
-        m_sdlKeyMap[static_cast<unsigned int>(SDL_SCANCODE_F3)] = Key::KEY_WINDOW_DEMO;
+        m_sdlKeyMap[static_cast<unsigned int>(SDL_SCANCODE_F3)] = Key::KEY_WINDOW_RENDER_GRAPH;
+        m_sdlKeyMap[static_cast<unsigned int>(SDL_SCANCODE_F4)] = Key::KEY_WINDOW_DEMO;
 
         m_sdlKeyMap[static_cast<unsigned int>(SDL_SCANCODE_1)] = Key::KEY_EXPOSURE_UP;
         m_sdlKeyMap[static_cast<unsigned int>(SDL_SCANCODE_2)] = Key::KEY_EXPOSURE_DOWN;

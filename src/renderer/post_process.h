@@ -1,10 +1,10 @@
 #pragma once
 
-#include "../public/renderer/data_types.h"
 #include "common.h"
 #include "pipeline.h"
 
 #include <memory>
+#include <vulkan/vulkan_core.h>
 
 namespace yar
 {
@@ -32,32 +32,9 @@ class PostProcessPass
 
     virtual void SetInputs(std::vector<RenderAttachment> inputs, uint32_t frameIndex);
 
-    void SetOutput(const RenderAttachment& output);
-
-    void CreateOutput(uint32_t outputWidth, uint32_t outputHeight);
-
-    virtual void Render(VkCommandBuffer commandBuffer, uint32_t frameIndex);
-
-    virtual void TransitionOutput();
-
-    const RenderAttachment& GetOutput() const
-    {
-        return m_colorOutput;
-    }
-
-    void SetLoadOp(VkAttachmentLoadOp op)
-    {
-        m_outputLoadOp = op;
-    }
-
-    void SetOutputSamplerMode(VkSamplerAddressMode mode)
-    {
-        m_outputSamplerMode = mode;
-    }
+    virtual void Draw(VkCommandBuffer commandBuffer, uint32_t frameIndex);
 
   protected:
-    void DestroyOutput();
-
     const char* m_name;
 
     VkDevice m_vkDevice;
@@ -68,12 +45,6 @@ class PostProcessPass
 
     VkFormat m_outputColorformat;
     VkFormat m_outputDepthformat;
-
-    VkAttachmentLoadOp   m_outputLoadOp;
-    RenderAttachment     m_colorOutput;
-    VkSamplerAddressMode m_outputSamplerMode;
-    bool                 m_ownOutput;
-    VkImageLayout        m_ownOutputLayout;
 };
 
 class DownsamplePass : public PostProcessPass

@@ -205,6 +205,12 @@ bool Engine::Frame(HotReload& hotReload)
         m_frameInput.SetKeyUp(Key::KEY_WINDOW_DEBUG);
     }
 
+    if (m_frameInput.WasPressed(Key::KEY_WINDOW_RENDER_GRAPH))
+    {
+        g_ui->ToggleWindow(UIWindow::RENDER_GRAPH);
+        m_frameInput.SetKeyUp(Key::KEY_WINDOW_RENDER_GRAPH);
+    }
+
     if (m_frameInput.WasPressed(Key::KEY_WINDOW_DEMO))
     {
         g_window->SetMouseGrab(false);

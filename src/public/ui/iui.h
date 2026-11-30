@@ -8,6 +8,7 @@ namespace yar
 enum class UIWindow
 {
     DEBUG,
+    RENDER_GRAPH,
     LOADING,
     DEMO,
     MAX

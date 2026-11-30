@@ -52,6 +52,7 @@ void UI::Render()
     ImGui::NewFrame();
 
     DebugWindow();
+    RenderGraphWindow();
     LoadingWindow();
     DemoWindow();
 
@@ -66,6 +67,7 @@ void UI::DebugWindow()
 {
     if (!m_state.showWindow[static_cast<unsigned int>(UIWindow::DEBUG)])
     {
+        m_debugWindowWidth = 0;
         return;
     }
 
@@ -107,7 +109,14 @@ void UI::DebugWindow()
         ImGui::Text("    Sort: %s", Time::Pretty(renderStats.SceneSortTime).c_str());
         ImGui::Text("    Desc: %s", Time::Pretty(renderStats.SceneDescriptorTime).c_str());
         ImGui::Text("    Render: %s", Time::Pretty(renderStats.SceneRenderTime).c_str());
-        ImGui::Text("  PP: %s", Time::Pretty(renderStats.PostProcessTime).c_str());
+        ImGui::Text(
+            "  Render graph: %s",
+            Time::Pretty(
+                renderStats.RenderGraphCompileTime + renderStats.RenderGraphCullTime
+                + renderStats.RenderGraphExecuteTime
+            )
+                .c_str()
+        );
         ImGui::Text("  Submit: %s", Time::Pretty(renderStats.SubmitTime).c_str());
         ImGui::Text("  Present: %s", Time::Pretty(renderStats.PresentTime).c_str());
         ImGui::Text("    Block: %s", Time::Pretty(renderStats.PresentBlockTime).c_str());
@@ -172,6 +181,42 @@ void UI::DebugWindow()
                 static_cast<double>(camera->Yaw),
                 static_cast<double>(camera->Roll)
             );
+        }
+
+        m_debugWindowWidth = ImGui::GetWindowWidth();
+
+        ImGui::End();
+    }
+}
+
+void UI::RenderGraphWindow()
+{
+    if (!m_state.showWindow[static_cast<unsigned int>(UIWindow::RENDER_GRAPH)])
+    {
+        return;
+    }
+
+    ImGui::SetNextWindowBgAlpha(0.5f);
+    ImGui::SetNextWindowPos({m_debugWindowWidth + 8, 8});
+
+    if (ImGui::Begin(
+            "Render graph info",
+            &m_state.showWindow[static_cast<unsigned int>(UIWindow::RENDER_GRAPH)],
+            ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoNav
+                | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs
+        ))
+    {
+        const auto renderStats = g_renderer->GetRenderStats();
+
+        ImGui::Text("Render graph:");
+        ImGui::Text("  Cull: %s", Time::Pretty(renderStats.RenderGraphCullTime).c_str());
+        ImGui::Text("  Compile: %s", Time::Pretty(renderStats.RenderGraphCompileTime).c_str());
+        ImGui::Text("  Execute: %s", Time::Pretty(renderStats.RenderGraphExecuteTime).c_str());
+
+        ImGui::Text("Passes:");
+        for (const auto& pass : renderStats.RenderGraphPasses)
+        {
+            ImGui::Text("  %s: %s", pass.name.c_str(), Time::Pretty(pass.time).c_str());
         }
 
         ImGui::End();

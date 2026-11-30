@@ -64,6 +64,7 @@ class UI : public IUI
 
   private:
     void DebugWindow();
+    void RenderGraphWindow();
     void LoadingWindow();
     void DemoWindow();
 
@@ -73,5 +74,7 @@ class UI : public IUI
 
     std::string m_loadingText;
     double      m_loadingStartTime;
+
+    float m_debugWindowWidth = 0;
 };
 }; // namespace yar

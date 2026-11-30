@@ -167,6 +167,8 @@ engine_src = files([
   'src/renderer/device.cpp',
   'src/renderer/instance.cpp',
   'src/renderer/post_process.cpp',
+  'src/renderer/render_graph.cpp',
+  'src/renderer/render_graph_pool.cpp',
   'src/renderer/renderer.cpp',
   'src/renderer/scene.cpp',
   'src/renderer/vma.cpp',
@@ -218,8 +220,11 @@ if gtest.found()
     'unit_tests',
     files([
       'tests/fs_test.cpp',
+      'tests/render_graph_pool_test.cpp',
+      'tests/render_graph_test.cpp',
     ]),
     dependencies: [engine_dep, gtest],
+    include_directories: ['src'],
   )
   test('unit', unit_tests)
 endif

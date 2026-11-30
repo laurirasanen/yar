@@ -8,6 +8,7 @@
 #include "common.h"
 #include "instance.h"
 #include "post_process.h"
+#include "render_graph_pool.h"
 #include "vma.h"
 
 namespace yar
@@ -163,6 +164,8 @@ class VulkanDevice
     void SetupPostprocessing();
     void DestroyPostprocessing();
 
+    RenderGraphPooledImage CreatePooledImage(const RenderGraphImageKey& key);
+
     void RecreateSwapchain();
     void DestroySwapchain();
 
@@ -239,6 +242,11 @@ class VulkanDevice
     std::vector<std::shared_ptr<DownsamplePass>> m_downsamplePasses;
     std::vector<std::shared_ptr<UpsamplePass>>   m_upsamplePasses;
     std::shared_ptr<TonemapPass>                 m_tonemapPass;
+
+    std::unique_ptr<RenderGraphPool> m_rgPool;
+
+    VkSampler m_clampToBorderSampler = VK_NULL_HANDLE;
+    VkSampler m_clampToEdgeSampler   = VK_NULL_HANDLE;
 
     const std::vector<const char*> m_requiredExtensions = {
         VK_KHR_SWAPCHAIN_EXTENSION_NAME,

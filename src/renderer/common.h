@@ -269,7 +269,10 @@ static void CreateImage(
     VmaAllocationCreateInfo allocInfo {};
     allocInfo.usage = VMA_MEMORY_USAGE_AUTO;
 
-    vmaCreateImage(g_vma, &createInfo, &allocInfo, image, imageAllocation, nullptr);
+    VK_CHECK(
+        vmaCreateImage(g_vma, &createInfo, &allocInfo, image, imageAllocation, nullptr),
+        "Failed to create image"
+    );
 }
 
 static void CreateImageSampler(

@@ -12,28 +12,37 @@ namespace yar
 {
 #define MAX_FRAMES_IN_FLIGHT 1
 
+struct RenderPassStats
+{
+    std::string name;
+    double      time;
+};
+
 struct RenderStats
 {
-    uint32_t BatchCount;
-    uint32_t NodeCount;
-    size_t   VertexCount;
-    size_t   IndexCount;
-    uint32_t TextureCount;
-    size_t   CulledNodeCount;
-    size_t   CulledVertexCount;
-    size_t   CulledIndexCount;
-    double   SceneUpdateTime;
-    double   SceneCullTime;
-    double   SceneBatchTime;
-    double   SceneSortTime;
-    double   SceneDescriptorTime;
-    double   SceneRenderTime;
-    double   PostProcessTime;
-    double   SetupTime;
-    double   AcquireBlockTime;
-    double   SubmitTime;
-    double   PresentTime;
-    double   PresentBlockTime;
+    uint32_t                     BatchCount;
+    uint32_t                     NodeCount;
+    size_t                       VertexCount;
+    size_t                       IndexCount;
+    uint32_t                     TextureCount;
+    size_t                       CulledNodeCount;
+    size_t                       CulledVertexCount;
+    size_t                       CulledIndexCount;
+    double                       SceneUpdateTime;
+    double                       SceneCullTime;
+    double                       SceneBatchTime;
+    double                       SceneSortTime;
+    double                       SceneDescriptorTime;
+    double                       SceneRenderTime;
+    double                       RenderGraphCullTime;
+    double                       RenderGraphCompileTime;
+    double                       RenderGraphExecuteTime;
+    std::vector<RenderPassStats> RenderGraphPasses;
+    double                       SetupTime;
+    double                       AcquireBlockTime;
+    double                       SubmitTime;
+    double                       PresentTime;
+    double                       PresentBlockTime;
 };
 
 class IRenderer
@@ -104,26 +113,29 @@ class IRenderer
 
     void ResetFrameStats()
     {
-        m_renderStats.BatchCount          = 0;
-        m_renderStats.NodeCount           = 0;
-        m_renderStats.VertexCount         = 0;
-        m_renderStats.IndexCount          = 0;
-        m_renderStats.TextureCount        = 0;
-        m_renderStats.CulledNodeCount     = 0;
-        m_renderStats.CulledVertexCount   = 0;
-        m_renderStats.CulledIndexCount    = 0;
-        m_renderStats.SceneUpdateTime     = 0.0;
-        m_renderStats.SceneCullTime       = 0.0;
-        m_renderStats.SceneBatchTime      = 0.0;
-        m_renderStats.SceneSortTime       = 0.0;
-        m_renderStats.SceneDescriptorTime = 0.0;
-        m_renderStats.SceneRenderTime     = 0.0;
-        m_renderStats.PostProcessTime     = 0.0;
-        m_renderStats.SetupTime           = 0.0;
-        m_renderStats.AcquireBlockTime    = 0.0;
-        m_renderStats.SubmitTime          = 0.0;
-        m_renderStats.PresentTime         = 0.0;
-        m_renderStats.PresentBlockTime    = 0.0;
+        m_renderStats.BatchCount             = 0;
+        m_renderStats.NodeCount              = 0;
+        m_renderStats.VertexCount            = 0;
+        m_renderStats.IndexCount             = 0;
+        m_renderStats.TextureCount           = 0;
+        m_renderStats.CulledNodeCount        = 0;
+        m_renderStats.CulledVertexCount      = 0;
+        m_renderStats.CulledIndexCount       = 0;
+        m_renderStats.SceneUpdateTime        = 0.0;
+        m_renderStats.SceneCullTime          = 0.0;
+        m_renderStats.SceneBatchTime         = 0.0;
+        m_renderStats.SceneSortTime          = 0.0;
+        m_renderStats.SceneDescriptorTime    = 0.0;
+        m_renderStats.SceneRenderTime        = 0.0;
+        m_renderStats.RenderGraphCullTime    = 0.0;
+        m_renderStats.RenderGraphCompileTime = 0.0;
+        m_renderStats.RenderGraphExecuteTime = 0.0;
+        m_renderStats.RenderGraphPasses.clear();
+        m_renderStats.SetupTime        = 0.0;
+        m_renderStats.AcquireBlockTime = 0.0;
+        m_renderStats.SubmitTime       = 0.0;
+        m_renderStats.PresentTime      = 0.0;
+        m_renderStats.PresentBlockTime = 0.0;
     }
 
     virtual void  SetSky(const SkyComponent* sky) = 0;

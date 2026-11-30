@@ -9,7 +9,6 @@ namespace yar
 {
 PostProcessPass::~PostProcessPass()
 {
-    DestroyOutput();
     vkDestroyDescriptorSetLayout(m_vkDevice, m_descriptorSetLayout, nullptr);
 };
 
@@ -25,9 +24,7 @@ PostProcessPass::PostProcessPass(
     m_name(name),
     m_vkDevice(device),
     m_outputColorformat(outputColorFormat),
-    m_outputDepthformat(outputDepthFormat),
-    m_outputLoadOp(VK_ATTACHMENT_LOAD_OP_LOAD),
-    m_ownOutput(false)
+    m_outputDepthformat(outputDepthFormat)
 {
     std::vector<VkDescriptorSetLayoutBinding> texBindings = {};
     texBindings.resize(numTextures);
@@ -122,142 +119,17 @@ void PostProcessPass::SetInputs(std::vector<RenderAttachment> inputs, uint32_t f
     );
 }
 
-void PostProcessPass::SetOutput(const RenderAttachment& output)
-{
-    DestroyOutput();
-    m_colorOutput = output;
-    m_ownOutput   = false;
-}
-
-void PostProcessPass::CreateOutput(uint32_t outputWidth, uint32_t outputHeight)
-{
-    const auto  renderer = static_pointer_cast<Renderer>(g_renderer);
-    const auto& device   = renderer->GetDevice();
-
-    CreateImage(
-        &m_colorOutput.Image,
-        &m_colorOutput.Allocation,
-        VK_IMAGE_TYPE_2D,
-        m_outputColorformat,
-        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-        outputWidth,
-        outputHeight
-    );
-    renderer->SetDebugName(
-        VK_OBJECT_TYPE_IMAGE,
-        (uint64_t)m_colorOutput.Image,
-        std::format("{} output color", m_name).c_str()
-    );
-    m_colorOutput.Width  = outputWidth;
-    m_colorOutput.Height = outputHeight;
-
-    CreateImageView(
-        m_vkDevice,
-        m_colorOutput.Image,
-        &m_colorOutput.ImageView,
-        VK_IMAGE_VIEW_TYPE_2D,
-        m_outputColorformat,
-        VK_IMAGE_ASPECT_COLOR_BIT
-    );
-    renderer->SetDebugName(
-        VK_OBJECT_TYPE_IMAGE_VIEW,
-        (uint64_t)m_colorOutput.ImageView,
-        std::format("{} output color view", m_name).c_str()
-    );
-
-    const float maxSamplerAnisotropy = device.GetProperties().limits.maxSamplerAnisotropy;
-    CreateImageSampler(
-        m_vkDevice,
-        maxSamplerAnisotropy,
-        &m_colorOutput.Sampler,
-        m_outputSamplerMode
-    );
-
-    m_ownOutput       = true;
-    m_ownOutputLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-}
-
-void PostProcessPass::Render(VkCommandBuffer commandBuffer, uint32_t frameIndex)
+void PostProcessPass::Draw(VkCommandBuffer commandBuffer, uint32_t frameIndex)
 {
     if (m_pipeline == nullptr)
     {
         return;
     }
 
-    const auto  renderer = static_pointer_cast<Renderer>(g_renderer);
-    const auto& device   = renderer->GetDevice();
-
-    renderer->BeginDebugLabel(commandBuffer, m_name, {0.75f, 0.5f, 1.0f, 0.8f});
-
-    VkAttachmentLoadOp loadOp = m_outputLoadOp;
-    if (m_ownOutput)
-    {
-        if (m_ownOutputLayout == VK_IMAGE_LAYOUT_UNDEFINED)
-        {
-            loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-        }
-
-        TransitionImageLayout(
-            commandBuffer,
-            m_colorOutput.Image,
-            m_ownOutputLayout,
-            VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-            VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-            VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-            VK_ACCESS_2_NONE,
-            VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT
-        );
-
-        m_ownOutputLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    }
-
-    VkClearValue clearColor {};
-    clearColor.color = {
-        {0.0f, 0.0f, 0.0f, 1.0f}
-    };
-
-    VkRenderingAttachmentInfo colorAttachment {};
-    colorAttachment.sType       = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    colorAttachment.clearValue  = clearColor;
-    colorAttachment.loadOp      = loadOp;
-    colorAttachment.storeOp     = VK_ATTACHMENT_STORE_OP_STORE;
-    colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    colorAttachment.imageView   = m_colorOutput.ImageView;
-    colorAttachment.resolveMode = VK_RESOLVE_MODE_NONE;
-
-    VkRect2D renderArea {};
-    renderArea.extent = {.width = m_colorOutput.Width, .height = m_colorOutput.Height};
-    renderArea.offset = {0, 0};
-
-    VkRenderingInfo renderingInfo {};
-    renderingInfo.sType                = VK_STRUCTURE_TYPE_RENDERING_INFO;
-    renderingInfo.renderArea           = renderArea;
-    renderingInfo.viewMask             = 0;
-    renderingInfo.layerCount           = 1;
-    renderingInfo.colorAttachmentCount = 1;
-    renderingInfo.pColorAttachments    = &colorAttachment;
-    renderingInfo.pDepthAttachment     = nullptr;
-    renderingInfo.pStencilAttachment   = nullptr;
-    renderingInfo.flags                = 0;
-
-    vkCmdBeginRendering(commandBuffer, &renderingInfo);
-
-    VkViewport viewport {};
-    viewport.x        = 0.0f;
-    viewport.y        = 0.0f;
-    viewport.width    = static_cast<float>(m_colorOutput.Width);
-    viewport.height   = static_cast<float>(m_colorOutput.Height);
-    viewport.minDepth = 0.0f;
-    viewport.maxDepth = 1.0f;
-    vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-
-    VkRect2D scissor {};
-    scissor.offset = {0, 0};
-    scissor.extent = {m_colorOutput.Width, m_colorOutput.Height};
-    vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
+    const auto renderer = static_pointer_cast<Renderer>(g_renderer);
 
     vkCmdBindDescriptorSets(
-        device.GetCommandBuffer(),
+        commandBuffer,
         VK_PIPELINE_BIND_POINT_GRAPHICS,
         m_pipeline->GetVkPipelineLayout(),
         0,
@@ -266,61 +138,15 @@ void PostProcessPass::Render(VkCommandBuffer commandBuffer, uint32_t frameIndex)
         0,
         nullptr
     );
-
-    vkCmdBindPipeline(
-        device.GetCommandBuffer(),
-        VK_PIPELINE_BIND_POINT_GRAPHICS,
-        m_pipeline->GetVkPipeline()
-    );
+    vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline->GetVkPipeline());
     vkCmdPushConstants(
-        device.GetCommandBuffer(),
+        commandBuffer,
         m_pipeline->GetVkPipelineLayout(),
         VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
         0,
         sizeof(VkDeviceAddress),
         renderer->GetShaderGlobalBuffer()->GetDeviceAddress()
     );
-
-    vkCmdDraw(device.GetCommandBuffer(), 3, 1, 0, 0);
-
-    vkCmdEndRendering(commandBuffer);
-
-    renderer->EndDebugLabel(commandBuffer);
-}
-
-void PostProcessPass::TransitionOutput()
-{
-    if (!m_ownOutput)
-    {
-        return;
-    }
-
-    const auto  renderer = static_pointer_cast<Renderer>(g_renderer);
-    const auto& device   = renderer->GetDevice();
-
-    TransitionImageLayout(
-        device.GetCommandBuffer(),
-        m_colorOutput.Image,
-        m_ownOutputLayout,
-        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-        VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-        VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-        VK_ACCESS_2_SHADER_READ_BIT
-    );
-
-    m_ownOutputLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-}
-
-void PostProcessPass::DestroyOutput()
-{
-    if (!m_ownOutput)
-    {
-        return;
-    }
-
-    vkDestroySampler(m_vkDevice, m_colorOutput.Sampler, nullptr);
-    vkDestroyImageView(m_vkDevice, m_colorOutput.ImageView, nullptr);
-    vmaDestroyImage(g_vma, m_colorOutput.Image, m_colorOutput.Allocation);
+    vkCmdDraw(commandBuffer, 3, 1, 0, 0);
 }
 }; // namespace yar
