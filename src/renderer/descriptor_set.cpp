@@ -391,13 +391,19 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
         const auto& grass = nodes[i]->GetGrass();
         if (grass)
         {
-            const auto& blades = grass->GetBlades();
-            m_grassBuffers[frameIndex]->Write(
-                blades->data(),
-                blades->size() * sizeof(GrassBlade),
-                grassOffset * sizeof(GrassBlade)
-            );
-            grassOffset += blades->size();
+            const auto&  blades = grass->GetBlades();
+            const size_t offset = grassOffset * sizeof(GrassBlade);
+            size_t       size   = blades->size() * sizeof(GrassBlade);
+            if (offset + size > GRASS_BUFF_SIZE * sizeof(GrassBlade))
+            {
+                size = GRASS_BUFF_SIZE * sizeof(GrassBlade) - offset;
+            }
+
+            if (size > 0)
+            {
+                m_grassBuffers[frameIndex]->Write(blades->data(), size, offset);
+                grassOffset += blades->size();
+            }
         }
     }
 

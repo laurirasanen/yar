@@ -144,6 +144,17 @@ void Scene::Render()
         const auto& pipe = renderer->GetPipeline(grassMaterial);
         if (pipe)
         {
+            if (grassCount > GRASS_BUFF_SIZE)
+            {
+                // If you hit this, consider increasing GRASS_BUFF_SIZE, or fix the scene...
+                static bool grassWarned = false;
+                if (!grassWarned)
+                {
+                    LOG_WARN("Grass buffer is full, some will be skipped.");
+                    grassWarned = true;
+                }
+                grassCount = GRASS_BUFF_SIZE;
+            }
             renderer->BeginDebugLabel(std::format("Grass (count: {})", grassCount).c_str(), {});
             g_renderer->BindPipeline(pipe->GetVkPipeline(), pipe->GetVkPipelineLayout());
             g_renderer->BindDescriptor(pipe->GetVkPipelineLayout());
