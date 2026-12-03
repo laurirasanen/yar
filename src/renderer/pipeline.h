@@ -1,12 +1,10 @@
 #pragma once
 
-#include <memory>
-
-#include "src/public/shader/compiler.h"
 #include "vulkan/vulkan_core.h"
 
 #include "../public/log.h"
 #include "../public/resource/shader.h"
+#include "../public/shader/compiler.h"
 #include "../public/window/iwindow.h"
 #include "common.h"
 
@@ -152,10 +150,6 @@ class VulkanPipeline
         {
             shaderStages.push_back(m_shader->GetStageInfo(SHADER_ENTRY_PIXEL));
         }
-        if (m_shader->HasEntry(SHADER_ENTRY_COMPUTE))
-        {
-            shaderStages.push_back(m_shader->GetStageInfo(SHADER_ENTRY_COMPUTE));
-        }
 
         VkPipelineVertexInputStateCreateInfo vertexInputState {};
         vertexInputState.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
@@ -210,6 +204,78 @@ class VulkanPipeline
         uint32_t            frameIndex,
         uint32_t            objectIndex
     );
+
+    VkPipelineLayout GetVkPipelineLayout() const
+    {
+        return m_vkPipelineLayout;
+    }
+
+    VkPipeline GetVkPipeline() const
+    {
+        return m_vkPipeline;
+    }
+
+  private:
+    VkDevice m_device;
+
+    ResourceHandle<Shader> m_shader;
+
+    VkPipelineLayout m_vkPipelineLayout;
+    VkPipeline       m_vkPipeline;
+};
+
+class VulkanComputePipeline
+{
+  public:
+    VulkanComputePipeline(
+        const VkDevice                device,
+        const ResourceHandle<Shader>& shader,
+        uint32_t                      pushConstantSize
+    ) :
+        m_device(device),
+        m_shader(shader)
+    {
+        LOG_DEBUG("Creating VulkanComputePipeline");
+
+        VkPushConstantRange pushConstantRange {
+            .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
+            .offset     = 0,
+            .size       = pushConstantSize,
+        };
+
+        VkPipelineLayoutCreateInfo pipelineLayoutInfo {};
+        pipelineLayoutInfo.sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+        pipelineLayoutInfo.pushConstantRangeCount = 1;
+        pipelineLayoutInfo.pPushConstantRanges    = &pushConstantRange;
+
+        VK_CHECK(
+            vkCreatePipelineLayout(m_device, &pipelineLayoutInfo, nullptr, &m_vkPipelineLayout),
+            "Failed to create pipeline layout"
+        );
+
+        VkComputePipelineCreateInfo info {};
+        info.sType  = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+        info.stage  = m_shader->GetStageInfo(SHADER_ENTRY_COMPUTE);
+        info.layout = m_vkPipelineLayout;
+
+        VK_CHECK(
+            vkCreateComputePipelines(m_device, VK_NULL_HANDLE, 1, &info, nullptr, &m_vkPipeline),
+            "Failed to create compute pipeline"
+        );
+    }
+
+    ~VulkanComputePipeline()
+    {
+        LOG_DEBUG("Destroying VulkanComputePipeline");
+
+        vkDestroyPipeline(m_device, m_vkPipeline, nullptr);
+        vkDestroyPipelineLayout(m_device, m_vkPipelineLayout, nullptr);
+    }
+
+    VulkanComputePipeline(const VulkanComputePipeline&)            = delete;
+    VulkanComputePipeline(VulkanComputePipeline&&)                 = default;
+    VulkanComputePipeline& operator=(const VulkanComputePipeline&) = delete;
+    VulkanComputePipeline& operator=(VulkanComputePipeline&&)      = delete;
 
     VkPipelineLayout GetVkPipelineLayout() const
     {

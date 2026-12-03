@@ -10,6 +10,7 @@
 
 #include "../public/ecs/sky.h"
 #include "../public/geometry.h"
+#include "../public/log.h"
 #include "../public/renderer/data_types.h"
 #include "../public/renderer/irenderer.h"
 #include "../window/window.h"
@@ -20,7 +21,6 @@
 #include "instance.h"
 #include "node.h"
 #include "pipeline.h"
-#include "src/public/log.h"
 
 namespace yar
 {
@@ -321,6 +321,28 @@ class Renderer : public IRenderer
         return pipe;
     }
 
+    std::shared_ptr<VulkanComputePipeline> GetComputePipeline(
+        const ResourceHandle<Shader>& shader,
+        uint32_t                      pushConstantSize
+    )
+    {
+        if (!shader.IsValid() || !shader->HasEntry(SHADER_ENTRY_COMPUTE))
+        {
+            return nullptr;
+        }
+
+        auto& pipe = m_computePipelines[shader->GetId()];
+        if (pipe == nullptr)
+        {
+            pipe = std::make_shared<VulkanComputePipeline>(
+                m_device.GetVkDevice(),
+                shader,
+                pushConstantSize
+            );
+        }
+        return pipe;
+    }
+
     void ReloadShaders() override
     {
         vkDeviceWaitIdle(m_device.GetVkDevice());
@@ -337,7 +359,8 @@ class Renderer : public IRenderer
     std::vector<std::shared_ptr<Buffer>>           m_shaderGlobalBuffers;
     std::vector<std::shared_ptr<ShaderGlobalData>> m_shaderGlobalData;
 
-    std::map<std::string, std::shared_ptr<VulkanPipeline>> m_pipelines;
+    std::map<std::string, std::shared_ptr<VulkanPipeline>>        m_pipelines;
+    std::map<std::string, std::shared_ptr<VulkanComputePipeline>> m_computePipelines;
 
     // Hold so we don't call Buffer destructor
     // while still in use by command buffer.
