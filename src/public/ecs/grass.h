@@ -15,14 +15,15 @@ namespace yar
 class GrassComponent : public Component
 {
   public:
-    GrassComponent(Entity* owner, const std::vector<ShaderVertex> triangles) : Component(owner)
+    GrassComponent(Entity* owner, const std::vector<ShaderVertex> triangles, float density = 1.0f) :
+        Component(owner)
     {
         m_blades    = {};
         m_material  = std::make_shared<Material>();
         auto shader = g_resources->LoadAsync<Shader>("grass.slang");
         m_material->SetShader(shader);
         m_material->EnableCulling(false);
-        GenerateBlades(triangles);
+        GenerateBlades(triangles, density);
     }
 
     const std::vector<GrassBlade>* GetBlades() const
@@ -40,11 +41,11 @@ class GrassComponent : public Component
     static constexpr uint32_t VertexCount      = 6 * (SpineVertexCount - 1);
 
   private:
-    void GenerateBlades(const std::vector<ShaderVertex> triangles)
+    void GenerateBlades(const std::vector<ShaderVertex> triangles, float density)
     {
         const auto trans = m_owner->GetComponent<TransformComponent>()->GetTransform();
 
-        const float grassDensity = 2000.0f;
+        const float grassDensity = density * 1000.0f;
 
         for (uint32_t i = 0; i < triangles.size(); i += 3)
         {

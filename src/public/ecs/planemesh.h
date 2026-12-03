@@ -38,7 +38,7 @@ class PlaneMeshComponent : public Component
 
         auto shader = g_resources->LoadAsync<Shader>("uber.slang");
         auto tex    = g_resources->Load<Texture>(
-            "assets/textures/grid_64.png",
+            "assets/textures/dark_green.png",
             TextureType::TEX_ALBEDO,
             false
         );

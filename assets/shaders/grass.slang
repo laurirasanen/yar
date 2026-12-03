@@ -61,7 +61,7 @@ struct VertexOut
     const float3 direction    = normalize(wantedOffset + 1e-6f * blade.normal);
     const float3 offset       = direction * length;
 
-    const float3 groundSink = -blade.normal * 0.03 * blade.scale;
+    const float3 groundSink = -blade.normal * 0.01 * blade.scale;
 
     const float3 localPos = side * width * blade.tangent + offset + groundSink;
     const float3 worldPos = blade.position + localPos;

@@ -4,6 +4,7 @@
 #include "ecs/entity.h"
 #include "ecs/grass.h"
 #include "ecs/mesh.h"
+#include "ecs/planemesh.h"
 #include "ecs/rigidbody.h"
 #include "ecs/sky.h"
 #include "engine/entry.h"
@@ -204,8 +205,16 @@ class ExampleApp : public IApplication
         trans->SetPosition({2.0f, 1.0f, 0});
         auto box =
             grassCube->AddComponent<BoxMeshComponent>(glm::vec3 {}, glm::vec3 {0.5f, 0.5f, 0.5f});
-        grassCube->AddComponent<GrassComponent>(box->GetTriangles());
+        grassCube->AddComponent<GrassComponent>(box->GetTriangles(), 2.0f);
         g_world->AddEntity(grassCube);
+
+        auto grassPlane = std::make_shared<Entity>("grass");
+        trans           = grassPlane->AddComponent<TransformComponent>()->GetTransform();
+        trans->SetPosition({10.0f, 0, 0});
+        auto plane =
+            grassPlane->AddComponent<PlaneMeshComponent>(glm::vec3 {}, glm::vec2 {5.0f, 5.0f});
+        grassPlane->AddComponent<GrassComponent>(plane->GetTriangles());
+        g_world->AddEntity(grassPlane);
     }
 
   private:
