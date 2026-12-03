@@ -68,7 +68,7 @@ float3 BRDF(
     const float LoH = clamp(dot(L, H), 0.0, 1.0);
     const float NoH = clamp(dot(N, H), 0.0, 1.0);
 
-    float D = D_GGX(NoH, roughness, N, H);
+    float D = D_GGX(roughness, NoH, N, H);
     float f0 = 0.04;
     float3 F = F_Schlick(LoH, f0);
     float V = V_SmithGGXCorrelatedFast(NoV, NoL, roughness);
@@ -88,7 +88,9 @@ float3 BRDF_IBL(
     float3 basecolor,
     float perceptualRoughness,
     float metallic,
-    float occlusion
+    float occlusion,
+    float3 subsurfaceColor = 0.0,
+    float thickness = 1.0
 )
 {
     const float3 L = reflect(-V, N);
@@ -112,6 +114,20 @@ float3 BRDF_IBL(
     const float3 diffuseColor = (1.0 - metallic) * basecolor.rgb;
     float3 kD = 1.0 - F;
     float3 Fd = kD * iblDiffuse * diffuseColor * occlusion;
+
+    if (any(subsurfaceColor > 0.0))
+    {
+        const float3 backIrradiance = texIBLFiltered[0].Sample(-N).rgb
+            * globalData->settings.w;
+
+        const float scattering = saturate(perceptualRoughness + thickness)
+            * (specularMips - 1.0);
+        const float3 throughRadiance = texIBLFiltered[1].SampleLevel(-V, scattering).rgb
+            * globalData->settings.w;
+
+        const float attenuation = (1.0 - thickness) / (2.0 * PI);
+        Fd += subsurfaceColor * (backIrradiance + throughRadiance) * attenuation;
+    }
 
     float3 Fr = D * F;
 

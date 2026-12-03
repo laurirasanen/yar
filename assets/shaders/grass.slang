@@ -95,6 +95,8 @@ struct VertexOut
     const float occlusion = lerp(0.9, 0.4, center);
     const float roughness = lerp(0.6, 0.8, center);
     const float metallic  = 0.0;
+    const float thickness = lerp(0.2, 0.5, center) * lerp(1.0, 0.7, uv.y);
+    const float3 subsurfaceColor = albedo * float3(1.2, 1.5, 0.8);
 
     const float3 N = normalize(input.normal);
     const float3 T = normalize(input.tangent - dot(input.tangent, N) * N);
@@ -113,7 +115,9 @@ struct VertexOut
             albedo,
             roughness,
             metallic,
-            occlusion
+            occlusion,
+            subsurfaceColor,
+            thickness
         );
     }
     else
