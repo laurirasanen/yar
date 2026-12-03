@@ -24,8 +24,8 @@ struct VertexOut
     const uint instanceIndex = baseInstance + instanceID;
     GrassBlade blade = grassBlades[instanceIndex];
 
-    const uint spineVertices = 8;
-    const uint segmentCount  = spineVertices - 1;
+    const uint segmentCount = 7;
+
     const uint triIdx        = vertexID % 6;
     uint segmentOffset = (triIdx + 1) % 3 == 0 ? 1 : 0;
     segmentOffset = segmentOffset + (triIdx == 4 ? 1 : 0);

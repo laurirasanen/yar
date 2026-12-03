@@ -153,10 +153,10 @@ struct Material
 struct GrassBlade
 {
     float3 position;
-    float3 normal;
-    float3 tangent;
-    float  scale;
-    float  softness;
+    half3 normal;
+    half3 tangent;
+    half  scale;
+    half  softness;
 };
 
 layout(binding = 0, set = 0)

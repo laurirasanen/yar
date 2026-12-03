@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdint>
-#include <memory>
+#include <stdfloat>
 
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
@@ -113,10 +113,12 @@ struct ShaderVertex
 // scalar layout
 struct GrassBlade
 {
-    glm::vec3 position;
-    glm::vec3 normal;
-    glm::vec3 tangent;
-    float     scale;
-    float     softness;
+    glm::vec3                   position;
+    glm::vec<3, std::float16_t> normal;
+    glm::vec<3, std::float16_t> tangent;
+    std::float16_t              scale;
+    std::float16_t              softness;
 };
+
+static_assert(sizeof(GrassBlade) == 28);
 } // namespace yar

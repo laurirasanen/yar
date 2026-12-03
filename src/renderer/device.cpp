@@ -1217,9 +1217,11 @@ void VulkanDevice::CreateLogicalDevice()
 
     // 1.1
     VkPhysicalDeviceVulkan11Features vk11Features {};
-    vk11Features.sType                = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
-    vk11Features.shaderDrawParameters = VK_TRUE;
-    vk11Features.pNext                = &deviceFeatures;
+    vk11Features.sType                    = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
+    vk11Features.shaderDrawParameters     = VK_TRUE;
+    vk11Features.storageBuffer16BitAccess = VK_TRUE;
+    vk11Features.uniformAndStorageBuffer16BitAccess = VK_TRUE;
+    vk11Features.pNext                              = &deviceFeatures;
 
     // 1.2
     VkPhysicalDeviceVulkan12Features vk12Features {};
@@ -1228,6 +1230,7 @@ void VulkanDevice::CreateLogicalDevice()
     vk12Features.descriptorBindingPartiallyBound           = VK_TRUE;
     vk12Features.runtimeDescriptorArray                    = VK_TRUE;
     vk12Features.scalarBlockLayout                         = VK_TRUE;
+    vk12Features.shaderFloat16                             = VK_TRUE;
     vk12Features.shaderInt8                                = VK_TRUE;
     vk12Features.shaderSampledImageArrayNonUniformIndexing = VK_TRUE;
     vk12Features.storagePushConstant8                      = VK_TRUE;

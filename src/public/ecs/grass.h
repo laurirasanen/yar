@@ -36,9 +36,9 @@ class GrassComponent : public Component
         return m_material;
     }
 
-    // Should match spineVertices in grass.slang
-    static constexpr uint32_t SpineVertexCount = 8;
-    static constexpr uint32_t VertexCount      = 6 * (SpineVertexCount - 1);
+    // Should match segmentCount in grass.slang
+    static constexpr uint32_t SegmentCount = 7;
+    static constexpr uint32_t VertexCount  = 6 * SegmentCount;
 
   private:
     void GenerateBlades(const std::vector<ShaderVertex> triangles, float density)
@@ -77,10 +77,10 @@ class GrassComponent : public Component
 
                 m_blades.push_back(
                     {.position = trans->ToGlobalSpace(pos),
-                     .normal   = normal,
-                     .tangent  = tangent,
-                     .scale    = 1.5f,
-                     .softness = 0.7f}
+                     .normal   = glm::vec<3, std::float16_t>(normal.x, normal.y, normal.z),
+                     .tangent  = glm::vec<3, std::float16_t>(tangent.x, tangent.y, tangent.z),
+                     .scale    = 1.5f16,
+                     .softness = 0.7f16}
                 );
             }
         }
