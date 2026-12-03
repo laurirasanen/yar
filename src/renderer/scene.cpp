@@ -2,13 +2,13 @@
 #include "../public/ecs/boxmesh.h"
 #include "../public/ecs/entity.h"
 #include "../public/ecs/mesh.h"
+#include "../public/ecs/planemesh.h"
 #include "../public/ecs/transform.h"
 #include "../public/renderer/irenderer.h"
 #include "../public/resource/mesh.h"
 #include "../public/time_util.h"
 #include "../renderer/pipeline.h"
 #include "../renderer/renderer.h"
-#include "src/public/ecs/grass.h"
 
 #include <algorithm>
 
@@ -32,8 +32,10 @@ void Scene::Update(const std::vector<std::shared_ptr<Entity>>& entities)
 
     for (const auto& ent : entities)
     {
+        // TODO: this sucks, shouldn't have to list all mesh types...
         const auto mesh  = ent->GetComponent<MeshComponent>();
         const auto box   = ent->GetComponent<BoxMeshComponent>();
+        const auto plane = ent->GetComponent<PlaneMeshComponent>();
         const auto trans = ent->GetComponent<TransformComponent>();
         if (!trans)
         {
@@ -56,6 +58,15 @@ void Scene::Update(const std::vector<std::shared_ptr<Entity>>& entities)
         if (box != nullptr)
         {
             const auto m    = box->GetSubMesh();
+            auto       node = std::make_shared<Node>();
+            node->SetMesh(m);
+            node->SetTransform(t);
+            node->SetGrass(ent->GetComponent<GrassComponent>());
+            m_nodes.push_back(node);
+        }
+        if (plane != nullptr)
+        {
+            const auto m    = plane->GetSubMesh();
             auto       node = std::make_shared<Node>();
             node->SetMesh(m);
             node->SetTransform(t);
