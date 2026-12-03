@@ -49,12 +49,21 @@ std::string fs_read_text(const std::filesystem::path path);
 std::vector<uint8_t> fs_read_data(const char* path);
 std::vector<uint8_t> fs_read_data(const std::filesystem::path path);
 
+bool fs_write_text(const char* path, const std::string& text);
+bool fs_write_text(const std::filesystem::path path, const std::string& text);
+
+bool fs_write_data(const char* path, const std::vector<uint8_t>& data);
+bool fs_write_data(const std::filesystem::path path, const std::vector<uint8_t>& data);
+
 std::vector<std::filesystem::path> fs_iter(const char* path, const char* ext, bool recursive);
 std::filesystem::path              fs_program_root();
 
 // FIXME: this name is confusing, really converts path relative to the project to absolute
 std::filesystem::path fs_relative_path(const char* path);
 std::filesystem::path fs_relative_path(const std::filesystem::path path);
+
+std::filesystem::path fs_tmp_path(const char* path);
+std::filesystem::path fs_tmp_path(const std::filesystem::path path);
 
 std::filesystem::path fs_append(const std::filesystem::path path, const char* append);
 

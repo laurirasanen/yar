@@ -45,11 +45,48 @@ std::vector<uint8_t> fs_read_data(const char* path)
 std::vector<uint8_t> fs_read_data(const std::filesystem::path path)
 {
     auto          p = fs_relative_path(path);
-    std::ifstream ifs(p);
+    std::ifstream ifs(p, std::ios::binary);
     return std::vector<uint8_t>(
         std::istreambuf_iterator<char>(ifs),
         std::istreambuf_iterator<char>()
     );
+}
+
+bool fs_write_text(const char* path, const std::string& text)
+{
+    return fs_write_text(std::filesystem::path(path), text);
+}
+
+bool fs_write_text(const std::filesystem::path path, const std::string& text)
+{
+    auto          p = fs_relative_path(path);
+    std::ofstream ofs(p, std::ios::trunc);
+    if (!ofs)
+    {
+        return false;
+    }
+    ofs.write(text.data(), static_cast<std::streamsize>(text.size()));
+    return ofs.good();
+}
+
+bool fs_write_data(const char* path, const std::vector<uint8_t>& data)
+{
+    return fs_write_data(std::filesystem::path(path), data);
+}
+
+bool fs_write_data(const std::filesystem::path path, const std::vector<uint8_t>& data)
+{
+    auto          p = fs_relative_path(path);
+    std::ofstream ofs(p, std::ios::binary | std::ios::trunc);
+    if (!ofs)
+    {
+        return false;
+    }
+    ofs.write(
+        reinterpret_cast<const char*>(data.data()),
+        static_cast<std::streamsize>(data.size())
+    );
+    return ofs.good();
 }
 
 std::vector<std::filesystem::path> fs_iter(const char* path, const char* ext, bool recursive)
@@ -134,6 +171,24 @@ std::filesystem::path fs_relative_path(const std::filesystem::path path)
     }
     auto root = fs_program_root();
     return root.append(path.c_str());
+}
+
+std::filesystem::path fs_tmp_path(const char* path)
+{
+    std::filesystem::path p(path);
+    return fs_tmp_path(p);
+}
+
+std::filesystem::path fs_tmp_path(const std::filesystem::path path)
+{
+    if (path.is_absolute())
+    {
+        throw std::runtime_error("path should be relative to tmp folder");
+    }
+
+    // TODO shouldn't allow relative paths upwards (../foo)
+
+    return std::filesystem::temp_directory_path().append(path.c_str());
 }
 
 std::filesystem::path fs_append(const std::filesystem::path path, const char* append)
