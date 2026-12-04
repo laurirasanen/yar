@@ -14,6 +14,7 @@ A somewhat modern renderer written in C++ and Vulkan.
 - Image based lighting
 - ECS
 - Box3D physics
+- Grass!
 
 ![Example scene](docs/demo.gif)
 
@@ -27,9 +28,13 @@ A somewhat modern renderer written in C++ and Vulkan.
 
 Dependencies:
 - meson
+- cmake
 - gcc
 - sdl3
 - vulkan
+
+Optional:
+- gcovr
 
 ```sh
 ./scripts/build_deps.sh
@@ -37,6 +42,20 @@ Dependencies:
 meson setup build
 meson compile -C build
 ./build/sample
+```
+
+# Tests
+
+Run tests:
+
+```sh
+meson test -v -C build
+```
+
+Check test coverage:
+
+```sh
+ninja coverage -C build
 ```
 
 ## Acknowledgments
