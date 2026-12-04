@@ -37,17 +37,21 @@ TEST(fs, info_size)
 
 TEST(fs, info_recursive)
 {
-    const auto folderInfo = fs_info("assets/scenes");
-    EXPECT_TRUE(folderInfo.exists);
+    const auto root   = unique_tmp("_dir");
+    const auto nested = root / "nested";
 
-    uintmax_t glbSize = 0;
-    for (const auto& path : fs_iter("assets/scenes", ".glb", true))
-    {
-        const auto glbInfo = fs_info(path);
-        glbSize += glbInfo.size;
-    }
+    fs_remove(root);
+    std::filesystem::create_directories(nested);
 
-    EXPECT_EQ(folderInfo.size, glbSize);
+    ASSERT_TRUE(fs_write_data(root / "a.bin", std::vector<uint8_t>(10)));
+    ASSERT_TRUE(fs_write_data(root / "b.bin", std::vector<uint8_t>(20)));
+    ASSERT_TRUE(fs_write_data(nested / "c.bin", std::vector<uint8_t>(30)));
+
+    const auto info = fs_info(root);
+    EXPECT_TRUE(info.exists);
+    EXPECT_EQ(info.size, uintmax_t {60});
+
+    fs_remove(root);
 }
 
 TEST(fs, info_missing)
