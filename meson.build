@@ -6,6 +6,7 @@ project(
     'c_std=c23',
     'cpp_std=c++23',
     'b_ndebug=if-release',
+    'b_coverage=true',
     'warning_level=3',
   ],
   meson_version: '>1.1',
