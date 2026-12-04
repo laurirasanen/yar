@@ -32,8 +32,7 @@ struct FakePool
             [this](const RenderGraphImageKey& key) {
                 created.push_back(key);
                 RenderGraphPooledImage pooled {};
-                pooled.image.image =
-                    reinterpret_cast<VkImage>(static_cast<uintptr_t>(created.size()));
+                pooled.image.image  = reinterpret_cast<VkImage>(created.size());
                 pooled.image.width  = key.width;
                 pooled.image.height = key.height;
                 return pooled;

@@ -687,12 +687,16 @@ RenderGraphPooledImage VulkanDevice::CreatePooledImage(const RenderGraphImageKey
         key.height,
         static_cast<int>(key.format)
     );
-    m_instance
-        .SetDebugName(m_vkDevice, VK_OBJECT_TYPE_IMAGE, (uint64_t)pooled.image.image, name.c_str());
+    m_instance.SetDebugName(
+        m_vkDevice,
+        VK_OBJECT_TYPE_IMAGE,
+        reinterpret_cast<uint64_t>(pooled.image.image),
+        name.c_str()
+    );
     m_instance.SetDebugName(
         m_vkDevice,
         VK_OBJECT_TYPE_IMAGE_VIEW,
-        (uint64_t)pooled.image.imageView,
+        reinterpret_cast<uint64_t>(pooled.image.imageView),
         name.c_str()
     );
 
@@ -1066,7 +1070,7 @@ void VulkanDevice::CreateSwapchain()
     m_instance.SetDebugName(
         m_vkDevice,
         VK_OBJECT_TYPE_IMAGE,
-        (uint64_t)m_msaaColorAttachment.Image,
+        reinterpret_cast<uint64_t>(m_msaaColorAttachment.Image),
         "offscreen msaa color"
     );
     m_msaaColorAttachment.Width  = extent.width;
@@ -1085,7 +1089,7 @@ void VulkanDevice::CreateSwapchain()
     m_instance.SetDebugName(
         m_vkDevice,
         VK_OBJECT_TYPE_IMAGE,
-        (uint64_t)m_colorAttachment.Image,
+        reinterpret_cast<uint64_t>(m_colorAttachment.Image),
         "offscreen color"
     );
     m_colorAttachment.Width  = extent.width;
@@ -1104,7 +1108,7 @@ void VulkanDevice::CreateSwapchain()
     m_instance.SetDebugName(
         m_vkDevice,
         VK_OBJECT_TYPE_IMAGE,
-        (uint64_t)m_depthAttachment.Image,
+        reinterpret_cast<uint64_t>(m_depthAttachment.Image),
         "offscreen depth"
     );
     m_depthAttachment.Width  = extent.width;
@@ -1147,7 +1151,7 @@ void VulkanDevice::CreateSwapchain()
     m_instance.SetDebugName(
         m_vkDevice,
         VK_OBJECT_TYPE_IMAGE_VIEW,
-        (uint64_t)m_msaaColorAttachment.ImageView,
+        reinterpret_cast<uint64_t>(m_msaaColorAttachment.ImageView),
         "offscreen msaa color view"
     );
 
@@ -1162,7 +1166,7 @@ void VulkanDevice::CreateSwapchain()
     m_instance.SetDebugName(
         m_vkDevice,
         VK_OBJECT_TYPE_IMAGE_VIEW,
-        (uint64_t)m_colorAttachment.ImageView,
+        reinterpret_cast<uint64_t>(m_colorAttachment.ImageView),
         "offscreen color view"
     );
 
@@ -1177,7 +1181,7 @@ void VulkanDevice::CreateSwapchain()
     m_instance.SetDebugName(
         m_vkDevice,
         VK_OBJECT_TYPE_IMAGE_VIEW,
-        (uint64_t)m_depthAttachment.ImageView,
+        reinterpret_cast<uint64_t>(m_depthAttachment.ImageView),
         "offscreen depth view"
     );
 }

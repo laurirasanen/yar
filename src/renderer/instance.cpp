@@ -50,8 +50,9 @@ constexpr static VkResult _CreateDebugUtilsMessengerEXT(
     VkDebugUtilsMessengerEXT*                 pDebugMessenger
 )
 {
-    auto func = (PFN_vkCreateDebugUtilsMessengerEXT)
-        vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT");
+    auto func = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(
+        vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT")
+    );
     if (func != nullptr)
     {
         return func(instance, pCreateInfo, pAllocator, pDebugMessenger);
@@ -68,8 +69,9 @@ constexpr static void _DestroyDebugUtilsMessengerEXT(
     const VkAllocationCallbacks* pAllocator
 )
 {
-    auto func = (PFN_vkDestroyDebugUtilsMessengerEXT)
-        vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT");
+    auto func = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(
+        vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT")
+    );
     if (func != nullptr)
     {
         func(instance, debugMessenger, pAllocator);
@@ -82,8 +84,9 @@ constexpr static void _BeginDebugUtilsLabelEXT(
     const VkDebugUtilsLabelEXT* pLabelInfo
 )
 {
-    auto func = (PFN_vkCmdBeginDebugUtilsLabelEXT)
-        vkGetInstanceProcAddr(instance, "vkCmdBeginDebugUtilsLabelEXT");
+    auto func = reinterpret_cast<PFN_vkCmdBeginDebugUtilsLabelEXT>(
+        vkGetInstanceProcAddr(instance, "vkCmdBeginDebugUtilsLabelEXT")
+    );
     if (func != nullptr)
     {
         func(commandBuffer, pLabelInfo);
@@ -92,8 +95,9 @@ constexpr static void _BeginDebugUtilsLabelEXT(
 
 constexpr static void _EndDebugUtilsLabelEXT(VkInstance instance, VkCommandBuffer commandBuffer)
 {
-    auto func = (PFN_vkCmdEndDebugUtilsLabelEXT)
-        vkGetInstanceProcAddr(instance, "vkCmdEndDebugUtilsLabelEXT");
+    auto func = reinterpret_cast<PFN_vkCmdEndDebugUtilsLabelEXT>(
+        vkGetInstanceProcAddr(instance, "vkCmdEndDebugUtilsLabelEXT")
+    );
     if (func != nullptr)
     {
         func(commandBuffer);
@@ -106,8 +110,9 @@ constexpr static void _SetDebugUtilsObjectNameEXT(
     const VkDebugUtilsObjectNameInfoEXT* pNameInfo
 )
 {
-    auto func = (PFN_vkSetDebugUtilsObjectNameEXT)
-        vkGetInstanceProcAddr(instance, "vkSetDebugUtilsObjectNameEXT");
+    auto func = reinterpret_cast<PFN_vkSetDebugUtilsObjectNameEXT>(
+        vkGetInstanceProcAddr(instance, "vkSetDebugUtilsObjectNameEXT")
+    );
     if (func != nullptr)
     {
         func(device, pNameInfo);

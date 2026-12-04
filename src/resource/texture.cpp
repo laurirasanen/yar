@@ -142,7 +142,7 @@ bool Texture::DoLoad()
 
         renderer->SetDebugName(
             VK_OBJECT_TYPE_IMAGE,
-            (uint64_t)m_image,
+            reinterpret_cast<uint64_t>(m_image),
             std::format("{} {}x{}", GetId(), m_width, m_height).c_str()
         );
 
@@ -344,7 +344,7 @@ bool Texture::DoLoad()
 
         renderer->SetDebugName(
             VK_OBJECT_TYPE_IMAGE,
-            (uint64_t)m_image,
+            reinterpret_cast<uint64_t>(m_image),
             std::format("{} {}x{}", GetId(), m_width, m_height).c_str()
         );
 
@@ -391,7 +391,7 @@ bool Texture::DoLoad()
         );
         renderer->SetDebugName(
             VK_OBJECT_TYPE_BUFFER,
-            (uint64_t)hostBuffer->GetVkBuffer(),
+            reinterpret_cast<uint64_t>(hostBuffer->GetVkBuffer()),
             std::format("{} staging buffer", GetId()).c_str()
         );
 
@@ -451,7 +451,7 @@ bool Texture::DoLoad()
 
     renderer->SetDebugName(
         VK_OBJECT_TYPE_IMAGE_VIEW,
-        (uint64_t)m_imageView,
+        reinterpret_cast<uint64_t>(m_imageView),
         std::format("{} view", GetId()).c_str()
     );
 
@@ -480,7 +480,7 @@ bool Texture::DoLoad()
 
     renderer->SetDebugName(
         VK_OBJECT_TYPE_SAMPLER,
-        (uint64_t)m_sampler,
+        reinterpret_cast<uint64_t>(m_sampler),
         std::format("{} sampler", GetId()).c_str()
     );
 
