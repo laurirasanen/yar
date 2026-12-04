@@ -98,18 +98,6 @@ thirdparty_inc = include_directories(
   is_system: true,
 )
 
-# TODO: declare as dependency?
-imgui_src = [
-  'thirdparty/imgui/imgui.cpp',
-  'thirdparty/imgui/imgui_demo.cpp',
-  'thirdparty/imgui/imgui_draw.cpp',
-  'thirdparty/imgui/imgui_tables.cpp',
-  'thirdparty/imgui/imgui_widgets.cpp',
-
-  'thirdparty/imgui/backends/imgui_impl_sdl3.cpp',
-  'thirdparty/imgui/backends/imgui_impl_vulkan.cpp',
-]
-
 sdl_dep = dependency('sdl3', include_type: 'system')
 vk_dep = dependency('vulkan', include_type: 'system')
 
@@ -139,7 +127,7 @@ box3d_opt.add_cmake_defines({
   'BOX3D_BUILD_SHADERS': false,
 })
 box3d_proj = cmake.subproject('box3d', options: box3d_opt)
-box3d_dep = box3d_proj.dependency('box3d')
+box3d_dep = box3d_proj.dependency('box3d', include_type: 'system')
 
 engine_deps = [
     sdl_dep,
@@ -184,10 +172,32 @@ engine_src = files([
   'src/world/world.cpp',
 ])
 
+imgui_src = [
+  'thirdparty/imgui/imgui.cpp',
+  'thirdparty/imgui/imgui_demo.cpp',
+  'thirdparty/imgui/imgui_draw.cpp',
+  'thirdparty/imgui/imgui_tables.cpp',
+  'thirdparty/imgui/imgui_widgets.cpp',
+
+  'thirdparty/imgui/backends/imgui_impl_sdl3.cpp',
+  'thirdparty/imgui/backends/imgui_impl_vulkan.cpp',
+]
+
+imgui_lib = static_library(
+  'imgui',
+  imgui_src,
+  dependencies: [sdl_dep, vk_dep],
+  include_directories: [thirdparty_inc],
+  override_options: ['warning_level=0'],
+  cpp_args: ['-w'],
+  pic: true,
+)
+
 engine_lib = library(
   'engine',
-  engine_src + imgui_src,
+  engine_src,
   dependencies: [engine_deps],
+  link_whole: [imgui_lib],
   include_directories: [thirdparty_inc],
   install: true,
   install_dir: '.',
