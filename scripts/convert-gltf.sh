@@ -2,7 +2,13 @@
 
 set -euo pipefail
 
-export PATH="$(pwd)/thirdparty/KTX-Software/build/Release:$PATH"
+ktx_dir="$(pwd)/build/subprojects/KTX-Software"
+
+if [[ ! -e "$ktx_dir/ktx" && ! -L "$ktx_dir/ktx" ]]; then
+    ln -s ktxtools "$ktx_dir/ktx"
+fi
+
+export PATH="$ktx_dir:$PATH"
 
 npx @gltf-transform/cli uastc \
     "$(pwd)/assets/scenes/DamagedHelmet.glb" \

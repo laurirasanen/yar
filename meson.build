@@ -77,8 +77,8 @@ thirdparty_inc = include_directories(
   # Has to be first, otherwise will override our vulkan-headers.
   # is_system reverses include order.
   # https://mesonbuild.com/Reference-manual_functions_include_directories.html
-  'thirdparty/KTX-Software/external/dfdutils',
-  'thirdparty/KTX-Software/lib/include',
+  'subprojects/KTX-Software/external/dfdutils',
+  'subprojects/KTX-Software/lib/include',
 
   'thirdparty/cgltf',
 
@@ -106,10 +106,26 @@ slang_dep = cpp.find_library(
   dirs: [source_dir + '/thirdparty/slang/build/slang-2026.3-linux-x86_64/lib']
 )
 
-ktx_dep = cpp.find_library(
-  'ktx',
-  dirs: [source_dir + '/thirdparty/KTX-Software/build/Release'],
-)
+ktx_opt = cmake.subproject_options()
+ktx_opt.add_cmake_defines({
+  # 2.8.12 in 2026? Khronos please
+  # support for < 3.5 has been dropped
+  'CMAKE_POLICY_VERSION_MINIMUM': '3.5',
+  'LIBKTX_VERSION_READ_ONLY': false,
+  'LIBKTX_VERSION_FULL': true,
+  'LIBKTX_FEATURE_KTX1': true,
+  'LIBKTX_FEATURE_KTX2': true,
+  'LIBKTX_FEATURE_VK_UPLOAD': true,
+  'LIBKTX_FEATURE_GL_UPLOAD': false,
+  'LIBKTX_FEATURE_ETC_UNPACK': false,
+  'KTX_FEATURE_TOOLS': true,
+  'KTX_FEATURE_TESTS': false,
+})
+ktx_opt.set_override_option('warning_level', '0')
+ktx_opt.append_compile_args('c', '-w')
+ktx_opt.append_compile_args('cpp', '-w')
+ktx_proj = cmake.subproject('KTX-Software', options: ktx_opt)
+ktx_dep = ktx_proj.dependency('ktx').partial_dependency(links: true)
 
 box3d_opt = cmake.subproject_options()
 box3d_opt.add_cmake_defines({

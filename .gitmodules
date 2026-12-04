@@ -17,7 +17,7 @@
 	path = thirdparty/stb
 	url = https://github.com/nothings/stb.git
 [submodule "thirdparty/KTX-Software"]
-	path = thirdparty/KTX-Software
+	path = subprojects/KTX-Software
 	url = https://github.com/KhronosGroup/KTX-Software.git
 [submodule "thirdparty/slang"]
 	path = thirdparty/slang
