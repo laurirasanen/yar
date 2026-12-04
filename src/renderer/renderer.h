@@ -350,6 +350,19 @@ class Renderer : public IRenderer
         m_device.ResetPipelines();
     }
 
+    template<typename T>
+    void PushDrawData(const VkPipelineLayout layout, const T& data)
+    {
+        vkCmdPushConstants(
+            m_device.GetCommandBuffer(),
+            layout,
+            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+            sizeof(VkDeviceAddress),
+            sizeof(T),
+            &data
+        );
+    }
+
   private:
     VulkanInstance m_instance;
     VulkanDevice   m_device;

@@ -43,6 +43,7 @@ struct RenderStats
     double                       SubmitTime;
     double                       PresentTime;
     double                       PresentBlockTime;
+    uint32_t                     GrassBladeCount;
 };
 
 class IRenderer
@@ -136,6 +137,7 @@ class IRenderer
         m_renderStats.SubmitTime       = 0.0;
         m_renderStats.PresentTime      = 0.0;
         m_renderStats.PresentBlockTime = 0.0;
+        m_renderStats.GrassBladeCount  = 0;
     }
 
     virtual void  SetSky(const SkyComponent* sky) = 0;

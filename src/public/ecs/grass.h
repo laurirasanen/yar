@@ -4,10 +4,12 @@
 #include <glm/geometric.hpp>
 #include <vector>
 
+#include "../material.h"
 #include "../renderer/data_types.h"
+#include "../util.h"
 #include "component.h"
 #include "entity.h"
-#include "src/public/util.h"
+#include "grass_lod.h"
 #include "transform.h"
 
 namespace yar
@@ -24,6 +26,7 @@ class GrassComponent : public Component
         m_material->SetShader(shader);
         m_material->EnableCulling(false);
         GenerateBlades(triangles, density);
+        m_chunks = BuildGrassChunks(m_blades, ChunkSize);
     }
 
     const std::vector<GrassBlade>* GetBlades() const
@@ -31,14 +34,17 @@ class GrassComponent : public Component
         return &m_blades;
     }
 
+    const std::vector<GrassChunk>& GetChunks() const
+    {
+        return m_chunks;
+    }
+
     const std::shared_ptr<Material> GetMaterial() const
     {
         return m_material;
     }
 
-    // Should match segmentCount in grass.slang
-    static constexpr uint32_t SegmentCount = 7;
-    static constexpr uint32_t VertexCount  = 6 * SegmentCount;
+    static constexpr float ChunkSize = 3.0f;
 
   private:
     void GenerateBlades(const std::vector<ShaderVertex> triangles, float density)
@@ -77,8 +83,8 @@ class GrassComponent : public Component
 
                 m_blades.push_back(
                     {.position = trans->ToGlobalSpace(pos),
-                     .normal   = glm::vec<3, std::float16_t>(normal.x, normal.y, normal.z),
-                     .tangent  = glm::vec<3, std::float16_t>(tangent.x, tangent.y, tangent.z),
+                     .normal   = glm::vec<3, _Float16>(normal.x, normal.y, normal.z),
+                     .tangent  = glm::vec<3, _Float16>(tangent.x, tangent.y, tangent.z),
                      .scale    = 1.5f16,
                      .softness = 0.7f16}
                 );
@@ -87,6 +93,7 @@ class GrassComponent : public Component
     }
 
     std::vector<GrassBlade>   m_blades;
+    std::vector<GrassChunk>   m_chunks;
     std::shared_ptr<Material> m_material;
 };
 }; // namespace yar

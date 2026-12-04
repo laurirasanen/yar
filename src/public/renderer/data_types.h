@@ -113,11 +113,11 @@ struct ShaderVertex
 // scalar layout
 struct GrassBlade
 {
-    glm::vec3                   position;
-    glm::vec<3, std::float16_t> normal;
-    glm::vec<3, std::float16_t> tangent;
-    std::float16_t              scale;
-    std::float16_t              softness;
+    glm::vec3             position;
+    glm::vec<3, _Float16> normal;
+    glm::vec<3, _Float16> tangent;
+    _Float16              scale;
+    _Float16              softness;
 };
 
 static_assert(sizeof(GrassBlade) == 28);

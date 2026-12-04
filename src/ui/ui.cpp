@@ -154,6 +154,7 @@ void UI::DebugWindow()
         ImGui::Text("  Vertices: %s", Numbers::Pretty(renderStats.VertexCount).c_str());
         ImGui::Text("  Indices: %s", Numbers::Pretty(renderStats.IndexCount).c_str());
         ImGui::Text("  Textures: %s", Numbers::Pretty(renderStats.TextureCount).c_str());
+        ImGui::Text("  Grass blades: %s", Numbers::Pretty(renderStats.GrassBladeCount).c_str());
 
         ImGui::Text("Culled:");
         ImGui::Text("  Nodes: %s", Numbers::Pretty(renderStats.CulledNodeCount).c_str());

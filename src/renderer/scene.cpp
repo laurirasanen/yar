@@ -134,7 +134,6 @@ void Scene::Render()
         batchIdx++;
     }
 
-    uint32_t grassCount = 0;
     // TODO this should be shared for all grass components...
     std::shared_ptr<Material> grassMaterial = nullptr;
     for (const auto& node : m_nodes)
@@ -142,7 +141,6 @@ void Scene::Render()
         const auto grass = node->GetGrass();
         if (grass)
         {
-            grassCount += grass->GetBlades()->size();
             if (!grassMaterial)
             {
                 grassMaterial = grass->GetMaterial();
@@ -150,26 +148,66 @@ void Scene::Render()
         }
     }
 
-    if (grassCount > 0)
+    if (grassMaterial)
     {
+
         const auto& pipe = renderer->GetPipeline(grassMaterial);
         if (pipe)
         {
-            if (grassCount > GRASS_BUFF_SIZE)
+            const auto camera = renderer->GetCamera();
+            const auto eye    = camera->transform.GetPosition();
+            const auto layout = pipe->GetVkPipelineLayout();
+
+            renderer->BeginDebugLabel("Grass", {});
+            g_renderer->BindPipeline(pipe->GetVkPipeline(), layout);
+            g_renderer->BindDescriptor(layout);
+
+            uint32_t baseOffset = 0;
+            uint32_t drawn      = 0;
+            for (const auto& node : m_nodes)
             {
-                // If you hit this, consider increasing GRASS_BUFF_SIZE, or fix the scene...
-                static bool grassWarned = false;
-                if (!grassWarned)
+                const auto grass = node->GetGrass();
+                if (!grass)
                 {
-                    LOG_WARN("Grass buffer is full, some will be skipped.");
-                    grassWarned = true;
+                    continue;
                 }
-                grassCount = GRASS_BUFF_SIZE;
+
+                for (const auto& chunk : grass->GetChunks())
+                {
+                    const uint32_t first = baseOffset + chunk.first;
+                    if (first >= GRASS_BUFF_SIZE || !camera->IsInFrustum(chunk.bounds))
+                    {
+                        continue;
+                    }
+
+                    const auto lod = SelectGrassLod(chunk.bounds.DistanceTo(eye));
+                    if (lod.fraction <= 0.0f)
+                    {
+                        continue;
+                    }
+
+                    const float    visible = static_cast<float>(chunk.count) * lod.fraction;
+                    const uint32_t count   = std::min(
+                        static_cast<uint32_t>(std::ceil(visible)),
+                        GRASS_BUFF_SIZE - first
+                    );
+
+                    renderer->PushDrawData(
+                        layout,
+                        GrassDrawData {
+                            .segments     = lod.segments,
+                            .visibleCount = visible,
+                            .widthScale   = 1.0f / lod.fraction
+                        }
+                    );
+                    renderer->Draw(6 * lod.segments, first, count);
+                    drawn += count;
+                }
+
+                baseOffset += grass->GetBlades()->size();
             }
-            renderer->BeginDebugLabel(std::format("Grass (count: {})", grassCount).c_str(), {});
-            g_renderer->BindPipeline(pipe->GetVkPipeline(), pipe->GetVkPipelineLayout());
-            g_renderer->BindDescriptor(pipe->GetVkPipelineLayout());
-            renderer->Draw(GrassComponent::VertexCount, 0, grassCount);
+
+            stats.GrassBladeCount = drawn;
             renderer->EndDebugLabel();
         }
     }

@@ -2,6 +2,7 @@
 
 #include "vulkan/vulkan_core.h"
 
+#include "../public/ecs/grass_lod.h"
 #include "../public/log.h"
 #include "../public/resource/shader.h"
 #include "../public/shader/compiler.h"
@@ -106,7 +107,7 @@ class VulkanPipeline
         VkPushConstantRange pushConstantRange {
             .stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
             .offset     = 0,
-            .size       = sizeof(VkDeviceAddress)
+            .size       = sizeof(VkDeviceAddress) + sizeof(GrassDrawData)
         };
 
         VkPipelineLayoutCreateInfo pipelineLayoutInfo {};

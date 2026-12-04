@@ -105,6 +105,11 @@ struct AABB
 
         return aabb;
     }
+
+    float DistanceTo(const glm::vec3& p) const
+    {
+        return glm::length(p - glm::clamp(p, min, max));
+    }
 };
 
 struct Sphere

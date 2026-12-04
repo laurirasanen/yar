@@ -12,11 +12,19 @@ struct VertexOut
     centroid float3 viewDir;
 };
 
+struct GrassDraw
+{
+    uint  segments;
+    float visibleCount;
+    float widthScale;
+};
+
 [shader("vertex")] VertexOut vertex(
     uint baseInstance : SV_StartInstanceLocation,
     uint instanceID : SV_InstanceID,
     uint vertexID : SV_VertexID,
-    uniform GlobalData* globalData
+    uniform GlobalData* globalData,
+    uniform GrassDraw draw
 )
 {
     VertexOut output;
@@ -24,7 +32,11 @@ struct VertexOut
     const uint instanceIndex = baseInstance + instanceID;
     GrassBlade blade = grassBlades[instanceIndex];
 
-    const uint segmentCount = 7;
+    const uint segmentCount = draw.segments;
+
+    // Grow blades instead of popping in when visibleCount increases.
+    const float grow = saturate(draw.visibleCount - float(instanceID));
+    blade.scale *= half(grow);
 
     const uint triIdx        = vertexID % 6;
     uint segmentOffset = (triIdx + 1) % 3 == 0 ? 1 : 0;
@@ -39,7 +51,7 @@ struct VertexOut
     const float uvY  = float(segmentIdx) / segmentCount;
 
     const float length = 0.2  * blade.scale * uvY;
-    const float width  = 0.008 * blade.scale * pow(1.0 - uvY, 0.5);
+    const float width  = 0.008 * draw.widthScale * blade.scale * pow(1.0 - uvY, 0.5);
 
     const float3 up        = float3(0, 1.0, 0);
     const float horizontal = 1.0 - abs(dot(blade.normal, up));
