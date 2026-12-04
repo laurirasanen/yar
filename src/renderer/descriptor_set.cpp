@@ -360,7 +360,7 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
                 materialIdx * sizeof(ShaderMaterialData)
             );
             firstTexIdx += textureCount;
-            firstParamIdx += params.size();
+            firstParamIdx += static_cast<uint32_t>(params.size());
             materialCount++;
         }
 
@@ -381,7 +381,7 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
                 vertexOffset * sizeof(ShaderVertex)
             );
 
-            vertexOffset += vertices->size();
+            vertexOffset += static_cast<uint32_t>(vertices->size());
         }
         object.params[0] = meshIt->second;
 
@@ -402,7 +402,7 @@ void DescriptorSet::Update(uint32_t frameIndex, const std::vector<std::shared_pt
             if (size > 0)
             {
                 m_grassBuffers[frameIndex]->Write(blades->data(), size, offset);
-                grassOffset += blades->size();
+                grassOffset += static_cast<uint32_t>(blades->size());
             }
         }
     }

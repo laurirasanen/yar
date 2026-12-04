@@ -204,7 +204,7 @@ void Scene::Render()
                     drawn += count;
                 }
 
-                baseOffset += grass->GetBlades()->size();
+                baseOffset += static_cast<uint32_t>(grass->GetBlades()->size());
             }
 
             stats.GrassBladeCount = drawn;

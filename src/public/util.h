@@ -16,7 +16,7 @@ namespace yar
             'o', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'  \
         };                                                                   \
         STR.resize(LEN);                                                     \
-        for (int i = 0; i < LEN; i++)                                        \
+        for (size_t i = 0; i < STR.size(); i++)                              \
         {                                                                    \
             STR[i] = RAND_ELEMENT(characters);                               \
         }                                                                    \
@@ -50,7 +50,7 @@ class Random
 
     static float Value(float max)
     {
-        return max * static_cast<float>(rand()) / RAND_MAX;
+        return max * static_cast<float>(rand()) / static_cast<float>(RAND_MAX);
     }
 
     static int Value(int max)

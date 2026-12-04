@@ -363,7 +363,7 @@ void VulkanDevice::PostProcess()
 
         for (uint8_t i = 0; i < m_bloomPassCount - 1; i++)
         {
-            const uint8_t  mip    = m_bloomPassCount - 2 - i;
+            const uint8_t  mip    = static_cast<uint8_t>(m_bloomPassCount - 2 - i);
             const uint32_t div    = 1u << mip;
             const auto&    pass   = m_upsamplePasses[i];
             const auto     lowRes = downsampleOutputs[mip];
@@ -1050,7 +1050,7 @@ void VulkanDevice::CreateSwapchain()
     m_msaaSamples = VK_SAMPLE_COUNT_1_BIT;
     for (auto s : {VK_SAMPLE_COUNT_4_BIT, VK_SAMPLE_COUNT_2_BIT})
     {
-        if (msaaSupported & s)
+        if (msaaSupported & static_cast<VkSampleCountFlags>(s))
         {
             m_msaaSamples = s;
             break;

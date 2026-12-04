@@ -15,12 +15,15 @@
 */
 
 #if !NDEBUG
-#define VMA_LEAK_LOG_FORMAT(format, ...)                                       \
-    {                                                                          \
-        const int         sz = std::snprintf(nullptr, 0, format, __VA_ARGS__); \
-        std::vector<char> buf(sz + 1);                                         \
-        std::sprintf(buf.data(), format, __VA_ARGS__);                         \
-        LOG_ERROR(buf.data());                                                 \
+#define VMA_LEAK_LOG_FORMAT(format, ...)                                \
+    {                                                                   \
+        const int sz = std::snprintf(nullptr, 0, format, __VA_ARGS__);  \
+        if (sz >= 0)                                                    \
+        {                                                               \
+            std::vector<char> buf(static_cast<size_t>(sz) + 1);         \
+            std::snprintf(buf.data(), buf.size(), format, __VA_ARGS__); \
+            LOG_ERROR("{}", buf.data());                                \
+        }                                                               \
     }
 #endif
 
