@@ -352,8 +352,8 @@ void VulkanDevice::PostProcess()
                 .Execute([pass,
                           input   = previous,
                           sampler = previousSampler,
-                          frame](VkCommandBuffer c, const RenderGraph& rg) {
-                    pass->SetInputs({ToAttachment(rg.GetImage(input), sampler)}, frame);
+                          frame](VkCommandBuffer c, const RenderGraph& g) {
+                    pass->SetInputs({ToAttachment(g.GetImage(input), sampler)}, frame);
                     pass->Draw(c, frame);
                 });
             downsampleOutputs.push_back(output);
@@ -380,10 +380,10 @@ void VulkanDevice::PostProcess()
                           lowRes,
                           inputSampler  = previousSampler,
                           lowResSampler = m_clampToBorderSampler,
-                          frame](VkCommandBuffer c, const RenderGraph& rg) {
+                          frame](VkCommandBuffer c, const RenderGraph& g) {
                     pass->SetInputs(
-                        {ToAttachment(rg.GetImage(input), inputSampler),
-                         ToAttachment(rg.GetImage(lowRes), lowResSampler)},
+                        {ToAttachment(g.GetImage(input), inputSampler),
+                         ToAttachment(g.GetImage(lowRes), lowResSampler)},
                         frame
                     );
                     pass->Draw(c, frame);
@@ -401,11 +401,8 @@ void VulkanDevice::PostProcess()
                   scene        = m_colorAttachment,
                   bloom        = previous,
                   bloomSampler = previousSampler,
-                  frame](VkCommandBuffer c, const RenderGraph& rg) {
-            m_tonemapPass->SetInputs(
-                {scene, ToAttachment(rg.GetImage(bloom), bloomSampler)},
-                frame
-            );
+                  frame](VkCommandBuffer c, const RenderGraph& g) {
+            m_tonemapPass->SetInputs({scene, ToAttachment(g.GetImage(bloom), bloomSampler)}, frame);
             m_tonemapPass->Draw(c, frame);
         });
 
